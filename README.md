@@ -1,3 +1,19 @@
+## v0.19.3 — Unified Plex & Jellyfin customer onboarding
+
+Enable **Integrations → Jellyfin → Automatic Jellyfin account provisioning** to create eligible missing Jellyfin accounts through the existing customer reconciliation engine.
+
+- The Customers page changes its onboarding action to **Onboard Plex & Jellyfin customer** when provisioning is enabled. Create the customer, assign a billing tier and send the Plex invitation while also provisioning and linking a Jellyfin account if the package contains mapped Jellyfin libraries.
+- Existing active or grace customers with mapped Jellyfin libraries are also checked on the normal billing cadence (15 minutes by default). Archived, suspended, cancelled, exempt and already-linked customers are excluded from new account creation.
+- Existing Jellyfin usernames are never automatically claimed or overwritten. Resolve collisions by explicitly linking the existing account.
+- Both automatic provisioning and manual **Create missing Jellyfin users** now use unique randomly generated temporary passwords instead of the old shared default password. The password is encrypted at rest using the existing persistent `APP_SECRET`.
+- Newly created accounts are linked by their returned Jellyfin ID and their package library permissions are immediately reconciled and verified. If verification fails, the linked account is retained for retry on subsequent billing cycles; its password remains withheld until verification succeeds.
+- Under **Integrations → Jellyfin → Manage Jellyfin user links**, use **Reveal temporary password** to retrieve a verified account's credentials, deliver them securely to the customer and then acknowledge to erase the encrypted copy. Customers should change their temporary password promptly.
+- Automatic provisioning starts disabled on upgrade. Enable it only after checking package library mappings and existing customer links. It is independent of the unlinked-user access enforcement introduced in v0.19.2.
+
+### Upgrade
+
+Take a database backup and pull/redeploy `ghcr.io/zeragonii/share-manager:0.19.3` (or `latest`). The startup migration adds three columns for the opt-in setting, encrypted temporary credentials and pending verification. No manual SQL or new environment variables are required; retain a strong, stable `APP_SECRET`.
+
 ## v0.19.2 — Customer bulk selection & Jellyfin access enforcement
 
 ### Customer management
@@ -706,4 +722,4 @@ Credits are ledger-backed and auditable. Payment voids reverse the original awar
 
 ### Jellyfin bulk provisioning (v0.14.0)
 
-Integrations → Jellyfin → Manage Jellyfin user links → Create Jellyfin accounts for unlinked customers. Explicit confirmation required. New local accounts use `Changeme!`; ensure customers change this shared password immediately. Existing users with conflicting usernames are skipped, and existing mappings preserved. Jellyfin default library access is not currently managed by Share Manager; verify user permissions before distributing credentials.
+Integrations → Jellyfin → Manage Jellyfin user links → Create Jellyfin accounts for unlinked customers. Explicit confirmation required. Since v0.19.3, only eligible active/grace customers with mapped Jellyfin libraries are provisioned, using unique encrypted temporary passwords and verified package library permissions. Existing username conflicts require manual linking; existing mappings are preserved. See the v0.19.3 notes above for credential handoff.

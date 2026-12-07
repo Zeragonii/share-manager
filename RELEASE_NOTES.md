@@ -1,3 +1,14 @@
+## 0.19.3 — Unified Plex and Jellyfin onboarding
+
+- Opt-in Jellyfin account provisioning through existing customer reconciliation, including Plex onboarding and scheduled billing checks.
+- Create only missing accounts for active/grace customers with mapped Jellyfin libraries; protect exempt, archived, suspended, cancelled and already-linked customers.
+- Reject existing username collisions without silently claiming accounts.
+- Share provisioning logic with manual bulk creation and replace the shared initial password with unique random temporary credentials.
+- Encrypt credentials at rest with the existing persistent APP_SECRET; reveal only to authenticated administrators after verified library reconciliation, and erase on acknowledgement.
+- Retain newly linked accounts when library verification fails and retry pending verification on subsequent billing cycles.
+- Add integration controls, onboarding messaging and regression coverage; automatic provisioning is disabled by default.
+- Additive startup database migration; no manual SQL or new environment variables.
+
 ## 0.19.2 — Customer bulk selection and Jellyfin access enforcement
 
 - Add an always-visible Select all customers button for all non-archived customers, independent of search and filters; retain Select visible and Clear.
