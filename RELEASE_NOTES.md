@@ -1,3 +1,13 @@
+## 0.19.2 — Customer bulk selection and Jellyfin access enforcement
+
+- Add an always-visible Select all customers button for all non-archived customers, independent of search and filters; retain Select visible and Clear.
+- Include the selected customer count in the bulk archive confirmation.
+- Add opt-in automatic and on-demand removal of library access for unlinked Jellyfin users, using fresh server discovery and stored account IDs.
+- Protect administrators and existing customer links; preserve accounts, passwords, watch history and all unrelated policy fields. Verify writes, audit removals and failures, and avoid redundant updates.
+- Automatic enforcement runs on the billing cadence (15 minutes by default) and starts disabled on upgrade. Disabling it does not restore removed permissions.
+- Add regression coverage for linked-account protection, live discovery, administrator protection, partial failures and missing policy information.
+- Add one database setting via the existing automatic startup migration; no manual SQL or new environment variables.
+
 ## 0.19.1 — Admin billing notification customer identity
 
 - Identify customers in admin renewal, grace, suspension, reactivation, payment and customer-linked NEXA expiry/overdue alerts.

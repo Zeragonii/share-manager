@@ -1,3 +1,23 @@
+## v0.19.2 — Customer bulk selection & Jellyfin access enforcement
+
+### Customer management
+
+- **Select all customers** is now available directly on the Customers page without selecting an individual customer first. It selects every non-archived customer, including those hidden by search or filters, and opens the existing bulk-action bar.
+- **Select visible** remains available for filtered groups; **Clear** resets the selection. The bulk archive confirmation now includes the selected customer count. Existing eligibility checks and entitlement rules are unchanged.
+
+### Jellyfin access enforcement
+
+Under **Integrations → Jellyfin → Unlinked user access enforcement**, choose **Enforce now** for a one-off cleanup or **Enable automatic enforcement** to clean up immediately and repeat on every billing cycle (15 minutes by default).
+
+- Every live Jellyfin user without a stored Share Manager customer link loses all library access, including users not previously imported. Jellyfin administrators and linked accounts (including exempt customers) are excluded from this cleanup.
+- Only library permissions are changed and verified; user accounts, passwords, watch history and other policy fields are preserved. Successful changes and individual failures are recorded in the audit log.
+- Linking a user to an eligible customer applies the existing package entitlement rules. Disabling automatic enforcement stops future sweeps but does not restore removed library access.
+- Automatic enforcement is **disabled by default** on upgrade. Verify existing customer links before enabling it.
+
+### Upgrade
+
+Take your normal database backup, then pull and redeploy `ghcr.io/zeragonii/share-manager:0.19.2` (or `latest`). The existing startup migration adds the opt-in Jellyfin setting automatically; no manual SQL or new environment variables are required.
+
 ## v0.19.1 — Admin billing notification fix
 
 Admin Web Push and notification integrations now identify the affected customer in billing alert titles, using the portal username, Plex username or customer name. Customer-facing notifications are unchanged. Redeploy the latest image (or pin `0.19.1`); no manual migration or configuration changes are needed.
