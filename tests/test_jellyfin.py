@@ -153,3 +153,45 @@ def test_library_update_refuses_unknown_administrator_status():
         with pytest.raises(JellyfinError, match="administrator status"):
             JellyfinIntegration("http://jf:8096", "x").apply_libraries("abc", [])
         post.assert_not_called()
+
+
+def test_provision_customer_only_eligible_and_unique_password(monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.db import Base
+    from app.models import Integration, Customer, JellyfinAccount, Package, PackageEntitlement, BillingTier, Subscription
+    from app.services import jellyfin
+    monkeypatch.setattr(jellyfin.settings, "app_secret", "test-persistent-secret")
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with sessionmaker(bind=engine)() as db:
+        integration = Integration(kind="jellyfin", name="Jellyfin", base_url="http://jf:8096", secret="x", jellyfin_auto_provision=True)
+        package = Package(name="Media")
+        tier = BillingTier(package=package, name="Monthly", price=10, interval_unit="month", interval_count=1)
+        customer = Customer(name="Eligible", plex_username="eligible", status="active")
+        suspended = Customer(name="Suspended", status="suspended")
+        db.add_all([integration, package, tier, customer, suspended])
+        db.flush()
+        db.add_all([PackageEntitlement(package_id=package.id, integration_id=integration.id, resource_type="library", resource_id="movies", resource_name="Movies"),
+                    Subscription(customer_id=customer.id, billing_tier_id=tier.id, status="active"),
+                    Subscription(customer_id=suspended.id, billing_tier_id=tier.id, status="suspended")])
+        db.commit()
+        with patch("app.services.jellyfin.JellyfinIntegration") as factory:
+            client = factory.return_value
+            client.users.return_value = [{"id":"other", "name":"eligible"}]
+            assert jellyfin.provision_customer(db, customer, integration) == "conflict"
+            assert jellyfin.provision_customer(db, suspended, integration) == "ineligible"
+            client.create_user.assert_not_called()
+            client.users.return_value = []
+            client.create_user.return_value = {"id":"new", "name":"eligible"}
+            client.apply_libraries.return_value = {"state":"applied"}
+            assert jellyfin.provision_customer(db, customer, integration) == "created"
+            account = db.query(JellyfinAccount).one()
+            password = client.create_user.call_args.args[1]
+            assert password != "Changeme!" and len(password) >= 24
+            assert jellyfin.reveal_initial_password(account) == password
+            assert password not in account.initial_password_encrypted
+            assert not account.provisioning_pending
+            client.apply_libraries.assert_called_once_with("new", ["movies"])
+            assert jellyfin.provision_customer(db, customer, integration) == "linked"
+            client.create_user.assert_called_once()

@@ -4,8 +4,8 @@
 {% if notice %}<div class="alert success">{{ notice }}</div>{% endif %}
 {% if not archived_mode %}<section class="customer-onboarding">
   <div class="row between">
-    <div><h2>Add customer</h2><p>Create a local record, or onboard a brand-new Plex user with their package access in one step.</p></div>
-    <button type="button" onclick="document.getElementById('onboard-customer-modal').showModal()">Invite new Plex customer</button>
+    <div><h2>Add customer</h2><p>Create a local record, or onboard a customer with Plex access{% if jellyfin_auto_provision %} and an eligible Jellyfin account{% endif %} in one step.</p></div>
+    <button type="button" onclick="document.getElementById('onboard-customer-modal').showModal()">{{ "Onboard Plex & Jellyfin customer" if jellyfin_auto_provision else "Invite new Plex customer" }}</button>
   </div>
   <details class="manual-customer-add">
     <summary>Add local customer without sending a Plex invitation</summary>
@@ -14,7 +14,7 @@
 </section>
 
 <dialog id="onboard-customer-modal" class="customer-modal">
-  <div class="modal-heading"><div><h3>Invite new Plex customer</h3><span class="muted">Create the customer, start their subscription and send the Plex library invitation.</span></div><button type="button" class="ghost modal-close" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div>
+  <div class="modal-heading"><div><h3>{{ "Onboard Plex & Jellyfin customer" if jellyfin_auto_provision else "Invite new Plex customer" }}</h3><span class="muted">Create the customer, start their subscription and send the Plex library invitation.{% if jellyfin_auto_provision %} Jellyfin is provisioned automatically if the package has mapped libraries.{% endif %}</span></div><button type="button" class="ghost modal-close" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div>
   <form method="post" action="/customers/onboard" class="modal-form">
     <label>Name<input name="name" required autocomplete="name"></label>
     <label>Email<input name="email" type="email" autocomplete="email" placeholder="Contact / Plex email"></label>
@@ -27,7 +27,7 @@
     <label>Subscription start date<input type="date" name="start_date" value="{{ today }}" required></label>
     <label>Notes<input name="notes"></label>
     <label>Referral code <span class="muted">(optional)</span><input name="referral_code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="58317"></label>
-    <div class="modal-help muted">The selected package must already have Plex libraries mapped. The first billing period starts on this date; the Plex invite is sent with those libraries attached.</div>
+    <div class="modal-help muted">The selected package must already have Plex libraries mapped. The first billing period starts on this date; the Plex invite is sent with those libraries attached.{% if jellyfin_auto_provision %} The Jellyfin temporary password is available in Integrations after library access is verified.{% endif %}</div>
     <div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button><button>Create &amp; invite</button></div>
   </form>
 </dialog>

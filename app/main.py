@@ -85,7 +85,7 @@ from .security import (
 )
 from .services.billing import apply_payment, desired_billing_status, initialize_subscription_period, process_billing
 from .services.reconcile import enqueue_reconciliation, reconcile_customer as reconcile_plex_customer, retry_pending_reconciliations
-from .services.jellyfin import reconcile_customer as reconcile_jellyfin_customer, reconcile_unlinked as reconcile_jellyfin_unlinked, serialized_jellyfin
+from .services.jellyfin import reconcile_customer as reconcile_jellyfin_customer, reconcile_unlinked as reconcile_jellyfin_unlinked, serialized_jellyfin, provision_customer as provision_jellyfin_customer, reveal_initial_password as reveal_jellyfin_password
 from .services.payment_maintenance import payment_is_latest_coverage_event, recalculate_after_latest_payment_change, rollback_voided_latest_payment
 from .services.notifications import (
     EVENT_DEFINITIONS, CUSTOMER_PUSH_EVENTS, format_due_reminder_days, notify_due_reminders, notify_event, send_test,
@@ -349,6 +349,7 @@ def run_billing_cycle() -> int:
                 logger.exception("Immediate suspended-stream enforcement failed")
         _notify_due_soon(db, now)
         enforce_unlinked_jellyfin_cycle(db)
+        provision_jellyfin_cycle(db)
         return len(changed)
     finally:
         db.close()
@@ -369,6 +370,33 @@ def enforce_unlinked_jellyfin_cycle(db):
         except Exception:
             db.rollback()
             logger.exception("Jellyfin unlinked enforcement failed; will retry next billing cycle")
+
+
+@serialized_jellyfin
+def provision_jellyfin_cycle(db):
+    """Retry unfinished policies and provision eligible unlinked customers on billing cadence."""
+    integration = db.query(Integration).filter_by(kind="jellyfin", enabled=True).order_by(Integration.id).first()
+    if not integration:
+        return
+    pending = db.query(JellyfinAccount).filter_by(integration_id=integration.id, provisioning_pending=True).all()
+    for account in pending:
+        if account.customer_id:
+            try:
+                reconcile_jellyfin_customer(db, db.get(Customer, account.customer_id), allow_provision=False)
+            except Exception:
+                db.rollback()
+                logger.warning("Jellyfin pending library reconciliation failed for account %s", account.id)
+    if not integration.jellyfin_auto_provision:
+        return
+    linked = db.query(JellyfinAccount.customer_id).filter(JellyfinAccount.customer_id.is_not(None))
+    customers = db.query(Customer).filter(Customer.archived.is_(False), Customer.exempt.is_(False),
+        Customer.status.in_(ACCESS_SUBSCRIPTION_STATES), ~Customer.id.in_(linked)).all()
+    for customer in customers:
+        try:
+            provision_jellyfin_customer(db, customer, integration)
+        except Exception:
+            db.rollback()
+            logger.warning("Jellyfin automatic provisioning failed for customer %s", customer.id)
 
 
 @serialized_db_worker
@@ -1756,6 +1784,7 @@ def customers(request: Request, error: str | None = None, notice: str | None = N
     ).filter(
         BillingTier.active == True, BillingTier.package.has(active=True)  # noqa: E712
     ).order_by(BillingTier.package_id, BillingTier.price).all()
+    jellyfin_auto_provision = db.query(Integration).filter_by(kind="jellyfin", enabled=True, jellyfin_auto_provision=True).first() is not None
     plex_ready_tier_ids = set()
     for tier in tiers:
         if any(
@@ -1781,6 +1810,7 @@ def customers(request: Request, error: str | None = None, notice: str | None = N
         customers=rows,
         tiers=tiers,
         plex_ready_tier_ids=plex_ready_tier_ids,
+        jellyfin_auto_provision=jellyfin_auto_provision,
         archived_mode=archived_mode,
         archived_match=archived_match,
         archived_match_tier=archived_match_tier,
@@ -1882,12 +1912,14 @@ def onboard_customer(
     except Exception as exc:
         _notify_reconcile_failure(db, customer, exc)
         return RedirectResponse(
-            f"/customers?error={quote_plus('Customer created, but Plex invitation failed: ' + str(exc))}",
+            f"/customers?error={quote_plus('Customer created, but access provisioning needs attention: ' + str(exc))}",
             status_code=303,
         )
 
     invited = any("invitation" in message.lower() for message in messages)
     notice = "Customer created and Plex invitation sent" if invited else "Customer created and Plex access reconciled"
+    if any("Jellyfin account created" in message for message in messages):
+        notice += "; Jellyfin account created and verified. Retrieve the temporary password in Integrations → Jellyfin."
     return RedirectResponse(f"/customers?notice={quote_plus(notice)}", status_code=303)
 
 
@@ -3178,6 +3210,7 @@ def jellyfin_save(request: Request, base_url: str = Form(...), api_key: str = Fo
             return _jf_redirect("error", "Cannot change Jellyfin server while imported accounts exist; unlink/clear them first")
         if current.base_url.rstrip("/") != url:
             current.jellyfin_enforce_unlinked = False
+            current.jellyfin_auto_provision = False
         current.base_url, current.secret = url, key
     db.add(AuditLog(actor=settings.admin_username, action="jellyfin.connection", target_type="integration", target_id="jellyfin", detail="Saved and tested read-only Jellyfin connection"))
     db.commit()
@@ -3244,6 +3277,26 @@ def jellyfin_unlinked_access(request: Request, mode: str = Form(...), db: Sessio
     return _jf_redirect("error" if result["failed"] else "notice", summary)
 
 
+@app.post("/integrations/jellyfin/auto-provision")
+@serialized_jellyfin
+def jellyfin_auto_provision(request: Request, enabled: str = Form(""), db: Session = Depends(get_db)):
+    gate = auth(request)
+    if gate:
+        return gate
+    integration = db.query(Integration).filter_by(kind="jellyfin").first()
+    if not integration or not integration.enabled:
+        return _jf_redirect("error", "Configure and enable Jellyfin first")
+    if enabled not in {"yes", "no"}:
+        return _jf_redirect("error", "Invalid automatic provisioning setting")
+    if enabled == "yes" and (not settings.app_secret or settings.app_secret == "dev-only-change-me"):
+        return _jf_redirect("error", "Configure a strong, persistent APP_SECRET first")
+    integration.jellyfin_auto_provision = enabled == "yes"
+    db.add(AuditLog(actor=settings.admin_username, action="jellyfin.auto_provision", target_type="integration",
+                    target_id=str(integration.id), detail=f"Automatic provisioning: {enabled}"))
+    db.commit()
+    return _jf_redirect("notice", "Jellyfin automatic provisioning setting saved")
+
+
 @app.post("/integrations/jellyfin/create-missing")
 @serialized_jellyfin
 def jellyfin_create_missing(request: Request, confirm: str = Form(""), db: Session = Depends(get_db)):
@@ -3252,68 +3305,49 @@ def jellyfin_create_missing(request: Request, confirm: str = Form(""), db: Sessi
         return gate
     if confirm != "yes":
         return _jf_redirect("error", "Confirm bulk Jellyfin user creation first")
-    integration = db.query(Integration).filter(Integration.kind == "jellyfin").first()
-    if not integration or not integration.enabled:
+    integration = db.query(Integration).filter_by(kind="jellyfin", enabled=True).first()
+    if not integration:
         return _jf_redirect("error", "Configure and enable Jellyfin first")
-    client = JellyfinIntegration(integration.base_url, integration.secret)
+    customers = db.query(Customer).filter(Customer.archived.is_(False)).order_by(Customer.id).all()
+    counts = {"created": 0, "linked": 0, "conflict": 0, "ineligible": 0, "failed": 0}
+    for customer in customers:
+        try:
+            counts[provision_jellyfin_customer(db, customer, integration)] += 1
+        except JellyfinError:
+            counts["failed"] += 1
+    summary = (f"Jellyfin: {counts['created']} created and verified; {counts['linked']} already linked; "
+               f"{counts['conflict']} username conflicts (link manually); {counts['ineligible']} ineligible; "
+               f"{counts['failed']} failed or pending policy verification")
+    db.add(AuditLog(actor=settings.admin_username, action="jellyfin.bulk_create",
+                    target_type="integration", target_id=str(integration.id), detail=summary))
+    db.commit()
+    return _jf_redirect("error" if counts["failed"] else "notice", summary)
+
+
+@app.post("/integrations/jellyfin/credentials")
+@serialized_jellyfin
+def jellyfin_credentials(request: Request, account_id: int = Form(...), mode: str = Form(...), db: Session = Depends(get_db)):
+    gate = auth(request)
+    if gate:
+        return gate
+    account = db.get(JellyfinAccount, account_id)
+    if not account or not account.customer_id or account.provisioning_pending or not account.initial_password_encrypted:
+        return _jf_redirect("error", "No verified temporary Jellyfin password is available")
+    if mode == "ack":
+        account.initial_password_encrypted = None
+        db.add(AuditLog(actor=settings.admin_username, action="jellyfin.credentials.ack",
+                        target_type="customer", target_id=str(account.customer_id), detail="Temporary password erased"))
+        db.commit()
+        return _jf_redirect("notice", "Temporary Jellyfin password erased")
+    if mode != "reveal":
+        return _jf_redirect("error", "Invalid credential action")
     try:
-        remote_users = client.users()
+        password = reveal_jellyfin_password(account)
     except JellyfinError as exc:
         return _jf_redirect("error", str(exc))
-    remote_names = {u["name"].strip().casefold() for u in remote_users}
-    remote_ids = {u["id"] for u in remote_users}
-    known = {a.jellyfin_user_id: a for a in db.query(JellyfinAccount).filter_by(integration_id=integration.id).all()}
-    linked_ids = {a.customer_id for a in known.values() if a.customer_id is not None}
-    customers = db.query(Customer).filter(Customer.archived.is_(False)).order_by(Customer.id).all()
-    made, existing, failed = [], [], []
-    for customer in customers:
-        if customer.id in linked_ids:
-            continue
-        # Prefer existing media identity. Do not overwrite unrelated remote accounts.
-        username = (customer.plex_username or customer.portal_username or customer.name or "").strip()
-        if not username or len(username) > 120 or any(c in username for c in "\r\n\t"):
-            failed.append(f"Customer #{customer.id}: no usable username")
-            continue
-        if username.casefold() in remote_names:
-            existing.append(username)
-            continue
-        try:
-            created = client.create_user(username, "Changeme!")
-        except JellyfinError as exc:
-            failed.append(str(exc))
-            # The call may have completed remotely: refresh next run rather than blindly retry.
-            try:
-                remote_users = client.users()
-                remote_names = {u["name"].strip().casefold() for u in remote_users}
-            except JellyfinError:
-                pass
-            continue
-        if created["id"] in remote_ids or created["id"] in known:
-            failed.append(f"Customer #{customer.id}: duplicate Jellyfin identity returned")
-            continue
-        account = JellyfinAccount(integration_id=integration.id, jellyfin_user_id=created["id"],
-                                 username=created["name"], customer_id=customer.id,
-                                 is_administrator=False, is_disabled=False,
-                                 last_seen_at=datetime.utcnow())
-        db.add(account)
-        # Commit each successful link so a later Jellyfin error cannot orphan them.
-        db.add(AuditLog(actor=settings.admin_username, action="jellyfin.user.create",
-                        target_type="customer", target_id=str(customer.id),
-                        detail=f"Created and linked Jellyfin user {created['name']} (ID {created['id']})"))
-        db.commit()
-        linked_ids.add(customer.id)
-        remote_ids.add(created["id"])
-        remote_names.add(created["name"].strip().casefold())
-        made.append(username)
-    db.add(AuditLog(actor=settings.admin_username, action="jellyfin.bulk_create",
-                    target_type="integration", target_id=str(integration.id),
-                    detail=f"Created {len(made)}; existing usernames {len(existing)}; errors {len(failed)}"))
-    db.commit()
-    summary = f"Created and linked {len(made)} Jellyfin users; skipped {len(existing)} existing usernames"
-    if failed:
-        summary += f"; {len(failed)} errors (first: {failed[0]})"
-        return _jf_redirect("error", summary)
-    return _jf_redirect("notice", summary)
+    response = render(request, "jellyfin_credentials.html", account=account, password=password)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.post("/integrations/jellyfin/link")
@@ -3337,9 +3371,14 @@ def jellyfin_link(request: Request, account_id: int = Form(...), customer_id: st
         other = db.query(JellyfinAccount).filter(JellyfinAccount.id != account.id, JellyfinAccount.customer_id == cid).first()
         if other:
             return _jf_redirect("error", f"Customer already linked to Jellyfin account {other.username}; unlink first")
+        if account.customer_id != cid and account.initial_password_encrypted:
+            return _jf_redirect("error", "Acknowledge the original temporary password before transferring this account")
         account.customer_id = cid
     else:
+        if account.provisioning_pending:
+            return _jf_redirect("error", "Resolve pending Jellyfin library verification before unlinking")
         account.customer_id = None
+        account.initial_password_encrypted = None
     db.add(AuditLog(actor=settings.admin_username, action="jellyfin.link", target_type="jellyfin_account", target_id=str(account.id), detail=f"{account.username} linked to customer {account.customer_id or 'none'}"))
     db.commit()
     if account.customer_id:

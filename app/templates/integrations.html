@@ -90,6 +90,14 @@
       </form>
     </div>
   </div>
+  <div class="subtle">
+    <div class="row between"><strong>Automatic Jellyfin account provisioning</strong><span class="badge {{ 'active' if jellyfin.jellyfin_auto_provision else 'suspended' }}">{{ 'Enabled' if jellyfin.jellyfin_auto_provision else 'Disabled' }}</span></div>
+    <p class="muted">Create missing Jellyfin accounts when active or grace customers have mapped Jellyfin libraries, including during Plex onboarding and scheduled billing checks. Existing username conflicts require manual linking. Each new account gets a unique temporary password, available here after library access is verified.</p>
+    <form method="post" action="/integrations/jellyfin/auto-provision" {% if not jellyfin.jellyfin_auto_provision %}onsubmit="return confirm('Enable automatic Jellyfin account creation for all eligible customers with mapped libraries?');"{% endif %}>
+      <input type="hidden" name="enabled" value="{{ 'no' if jellyfin.jellyfin_auto_provision else 'yes' }}">
+      <button type="submit" class="secondary">{{ 'Disable automatic provisioning' if jellyfin.jellyfin_auto_provision else 'Enable automatic provisioning' }}</button>
+    </form>
+  </div>
   <details class="integration-add jellyfin-linking-panel" id="jellyfin-user-linking">
     <summary>Manage Jellyfin user links — {{ jellyfin_accounts|length }} discovered · {{ jellyfin_accounts|selectattr('customer_id')|list|length }} linked</summary>
     <div class="jellyfin-linking-body">
@@ -98,10 +106,9 @@
       <details class="integration-add" id="jellyfin-bulk-create">
         <summary>Create Jellyfin accounts for unlinked customers</summary>
         <div class="jellyfin-linking-body">
-          <p class="muted">Creates local Jellyfin users for every non-archived customer without a linked Jellyfin account, and links the new IDs automatically. Existing usernames in Jellyfin are skipped for manual linking. The initial password for every created user is <code>Changeme!</code>.</p>
-          <p class="muted"><strong>Security:</strong> All new accounts share this password. Have customers change it immediately. Jellyfin may grant new users access to all libraries by default; this action does not enforce package limits or suspension.</p>
+          <p class="muted">Creates and links accounts for eligible active or grace customers with mapped Jellyfin libraries. Existing usernames are skipped for manual linking. Each account gets a unique temporary password and verified package access.</p>
           <form method="post" action="/integrations/jellyfin/create-missing">
-            <label><input type="checkbox" name="confirm" value="yes" required> I understand new accounts use a shared default password and may have default Jellyfin library access.</label>
+            <label><input type="checkbox" name="confirm" value="yes" required> Create missing eligible Jellyfin accounts and reconcile library access.</label>
             <button type="submit">Create missing Jellyfin users</button>
           </form>
         </div>
@@ -121,6 +128,7 @@
       </div>
       <button type="submit">Save link</button>
     </form>
+    {% if account.provisioning_pending %}<p class="muted">Library verification pending; password withheld until verified.</p>{% elif account.initial_password_encrypted and account.customer_id %}<form method="post" action="/integrations/jellyfin/credentials"><input type="hidden" name="account_id" value="{{ account.id }}"><button type="submit" name="mode" value="reveal" class="secondary">Reveal temporary password for {{ account.username }}</button></form>{% endif %}
     {% else %}
       <p class="muted">No users imported yet. Click Discover / refresh Jellyfin users.</p>
     {% endfor %}

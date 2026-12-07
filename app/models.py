@@ -155,6 +155,7 @@ class Integration(Base):
     suspension_library: Mapped[str | None] = mapped_column(String(255), nullable=True)
     suspension_retention_months: Mapped[int] = mapped_column(Integer, default=3)
     jellyfin_enforce_unlinked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    jellyfin_auto_provision: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     __table_args__ = (UniqueConstraint("kind", "name"),)
 
 
@@ -361,6 +362,8 @@ class JellyfinAccount(Base):
     customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id", ondelete="SET NULL"), nullable=True, index=True)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     customer: Mapped[Customer | None] = relationship()
+    initial_password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provisioning_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     __table_args__ = (UniqueConstraint("integration_id", "jellyfin_user_id", name="uq_jellyfin_identity"), UniqueConstraint("customer_id", name="uq_jellyfin_customer"),)
 
 
