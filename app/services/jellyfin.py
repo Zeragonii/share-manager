@@ -136,6 +136,9 @@ def provision_customer(db, customer, integration, *, remote_users=None):
     db.commit()
     # The password stays encrypted and cannot be revealed until the policy is verified.
     reconcile_customer(db, customer, allow_provision=False)
+    db.refresh(account)
+    if account.provisioning_pending:
+        raise JellyfinError("Jellyfin account created, but library verification is still pending")
     return "created"
 
 
