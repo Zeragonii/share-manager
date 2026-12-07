@@ -105,6 +105,7 @@
     <div class="customer-filter-panel-actions"><button type="button" class="secondary" id="customer-filter-reset">Reset</button><button type="button" id="customer-filter-done">Done</button></div>
   </div>
   <div class="customer-filter-sheet-backdrop" id="customer-filter-sheet-backdrop" hidden></div>
+  {% if not archived_mode %}<button type="button" class="secondary" id="bulk-select-all" title="Select every non-archived customer, including those hidden by filters." {% if not customers %}disabled{% endif %}>Select all customers</button>{% endif %}
 </div>
 {% if not archived_mode %}
 <form id="bulk-customer-form" method="post" action="/customers/bulk" class="customer-bulk-bar" hidden>
@@ -434,6 +435,7 @@
   const bulkStartField = document.getElementById('bulk-start-field');
   const bulkApply = document.getElementById('bulk-apply');
   const bulkCount = document.getElementById('bulk-selected-count');
+  const bulkSelectAll = document.getElementById('bulk-select-all');
   const bulkHelp = document.getElementById('bulk-help');
   const selectionBoxes = [...document.querySelectorAll('.customer-select-checkbox')];
 
@@ -443,6 +445,7 @@
     const count = selectedBoxes().length;
     bulkForm.hidden = count === 0;
     if (bulkCount) bulkCount.textContent = count;
+    if (bulkSelectAll) bulkSelectAll.disabled = count === selectionBoxes.length;
     if (bulkApply) bulkApply.disabled = count === 0 || !bulkAction?.value;
     cards.forEach(card => card.classList.toggle('customer-selected', !!card.querySelector('.customer-select-checkbox:checked')));
   }
@@ -468,6 +471,10 @@
   }
 
   selectionBoxes.forEach(box => box.addEventListener('change', updateBulkSelection));
+  bulkSelectAll?.addEventListener('click', () => {
+    selectionBoxes.forEach(box => box.checked = true);
+    updateBulkSelection();
+  });
   document.getElementById('bulk-select-visible')?.addEventListener('click', () => {
     cards.filter(card => !card.hidden).forEach(card => { const box = card.querySelector('.customer-select-checkbox'); if (box) box.checked = true; });
     updateBulkSelection();
@@ -482,7 +489,7 @@
     const action = bulkAction?.value || '';
     let message = `Apply this bulk action to ${count} customer${count === 1 ? '' : 's'}?`;
     if (action === 'package') message = `Change package and start a new billing period for ${count} selected customer${count === 1 ? '' : 's'}?`;
-    if (action === 'archive') message = `Archive all eligible customers in this selection? Historical data will be preserved.`;
+    if (action === 'archive') message = `Archive all eligible customers among the ${count} selected customer${count === 1 ? '' : 's'}? Historical data will be preserved.`;
     if (!confirm(message)) event.preventDefault();
   });
   updateBulkAction();
