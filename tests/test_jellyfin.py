@@ -95,3 +95,61 @@ def test_library_update_fails_closed_on_missing_policy():
         with pytest.raises(JellyfinError,match='complete user policy'):
             JellyfinIntegration('http://jf:8096','x').apply_libraries('abc',['one'])
         post.assert_not_called()
+
+
+def test_unlinked_enforcement_uses_live_ids_and_preserves_all_links():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.db import Base
+    from app.models import Integration, Customer, JellyfinAccount, AuditLog
+    from app.services.jellyfin import reconcile_unlinked
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with sessionmaker(bind=engine)() as db:
+        integration = Integration(kind="jellyfin", name="Jellyfin", base_url="http://jf:8096", secret="secret")
+        other = Integration(kind="jellyfin", name="Other")
+        customer = Customer(name="Linked", exempt=True)
+        db.add_all([integration, other, customer])
+        db.flush()
+        db.add_all([
+            JellyfinAccount(integration_id=integration.id, jellyfin_user_id="linked", username="Linked", customer_id=customer.id),
+            JellyfinAccount(integration_id=integration.id, jellyfin_user_id="old", username="Old"),
+            JellyfinAccount(integration_id=other.id, jellyfin_user_id="new", username="Other server"),
+        ])
+        db.commit()
+        users = [{"id": key, "name": key, "admin": key == "admin"} for key in
+                 ["linked", "old", "new", "admin", "promoted", "failed", "restricted"]]
+        outcomes = {"old": {"state": "applied"}, "new": {"state": "applied"},
+                    "promoted": {"state": "skipped_admin"}, "restricted": {"state": "unchanged"}}
+        def apply(user_id, libraries):
+            assert libraries == []
+            if user_id == "failed":
+                raise JellyfinError("failed")
+            return outcomes[user_id]
+        with patch("app.services.jellyfin.JellyfinIntegration") as client:
+            client.return_value.users.return_value = users
+            client.return_value.apply_libraries.side_effect = apply
+            assert reconcile_unlinked(db, integration) == {
+                "applied": 2, "unchanged": 1, "linked": 1, "skipped_admin": 2, "failed": 1}
+            assert [call.args[0] for call in client.return_value.apply_libraries.call_args_list] == [
+                "old", "new", "promoted", "failed", "restricted"]
+        assert db.query(AuditLog).filter_by(action="jellyfin.unlinked.revoke").count() == 2
+        assert db.query(AuditLog).filter_by(action="jellyfin.unlinked.error").count() == 1
+        assert db.query(JellyfinAccount).count() == 3
+        assert not integration.jellyfin_enforce_unlinked
+
+        with patch("app.services.jellyfin.JellyfinIntegration") as client:
+            client.return_value.users.side_effect = JellyfinError("discovery failed")
+            with pytest.raises(JellyfinError):
+                reconcile_unlinked(db, integration)
+            client.return_value.apply_libraries.assert_not_called()
+
+
+def test_library_update_refuses_unknown_administrator_status():
+    url = "http://jf:8096/Users/abc"
+    response = httpx.Response(200, json={"Policy": {"EnableAllFolders": True}}, request=httpx.Request("GET", url))
+    with patch("app.integrations.jellyfin.httpx.get", return_value=response), patch("app.integrations.jellyfin.httpx.post") as post:
+        with pytest.raises(JellyfinError, match="administrator status"):
+            JellyfinIntegration("http://jf:8096", "x").apply_libraries("abc", [])
+        post.assert_not_called()

@@ -77,8 +77,10 @@ class JellyfinIntegration:
         """Only change folder access; retain every other Jellyfin policy field."""
         data = self.user(user_id)
         policy = dict(data["Policy"])
-        if policy.get("IsAdministrator"):
+        if policy.get("IsAdministrator") is True:
             return {"state": "skipped_admin", "libraries": []}
+        if policy.get("IsAdministrator") is not False:
+            raise JellyfinError("Jellyfin did not confirm administrator status; no changes made")
         desired = sorted(set(str(x) for x in library_ids))
         if policy.get("EnableAllFolders") is False and sorted(policy.get("EnabledFolders") or []) == desired:
             return {"state": "unchanged", "libraries": desired}

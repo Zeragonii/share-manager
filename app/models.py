@@ -154,6 +154,7 @@ class Integration(Base):
     machine_identifier: Mapped[str | None] = mapped_column(String(255), nullable=True)
     suspension_library: Mapped[str | None] = mapped_column(String(255), nullable=True)
     suspension_retention_months: Mapped[int] = mapped_column(Integer, default=3)
+    jellyfin_enforce_unlinked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     __table_args__ = (UniqueConstraint("kind", "name"),)
 
 

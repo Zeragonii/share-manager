@@ -85,7 +85,7 @@ from .security import (
 )
 from .services.billing import apply_payment, desired_billing_status, initialize_subscription_period, process_billing
 from .services.reconcile import enqueue_reconciliation, reconcile_customer as reconcile_plex_customer, retry_pending_reconciliations
-from .services.jellyfin import reconcile_customer as reconcile_jellyfin_customer
+from .services.jellyfin import reconcile_customer as reconcile_jellyfin_customer, reconcile_unlinked as reconcile_jellyfin_unlinked, serialized_jellyfin
 from .services.payment_maintenance import payment_is_latest_coverage_event, recalculate_after_latest_payment_change, rollback_voided_latest_payment
 from .services.notifications import (
     EVENT_DEFINITIONS, CUSTOMER_PUSH_EVENTS, format_due_reminder_days, notify_due_reminders, notify_event, send_test,
@@ -348,9 +348,27 @@ def run_billing_cycle() -> int:
             except Exception:
                 logger.exception("Immediate suspended-stream enforcement failed")
         _notify_due_soon(db, now)
+        enforce_unlinked_jellyfin_cycle(db)
         return len(changed)
     finally:
         db.close()
+
+
+@serialized_jellyfin
+def enforce_unlinked_jellyfin_cycle(db):
+    """Run opt-in unlinked-account enforcement on the normal billing cadence."""
+    integrations = db.query(Integration).filter(
+        Integration.kind == "jellyfin", Integration.enabled.is_(True),
+        Integration.jellyfin_enforce_unlinked.is_(True),
+    ).all()
+    for integration in integrations:
+        try:
+            result = reconcile_jellyfin_unlinked(db, integration)
+            if result["failed"]:
+                logger.warning("Jellyfin unlinked enforcement: %d account updates failed", result["failed"])
+        except Exception:
+            db.rollback()
+            logger.exception("Jellyfin unlinked enforcement failed; will retry next billing cycle")
 
 
 @serialized_db_worker
@@ -3138,6 +3156,7 @@ def _jf_redirect(key: str, detail: str):
 
 
 @app.post("/integrations/jellyfin/save")
+@serialized_jellyfin
 def jellyfin_save(request: Request, base_url: str = Form(...), api_key: str = Form(""), db: Session = Depends(get_db)):
     gate = auth(request)
     if gate:
@@ -3157,6 +3176,8 @@ def jellyfin_save(request: Request, base_url: str = Form(...), api_key: str = Fo
         # Changing the server could invalidate every stored user ID; require explicit reset instead.
         if current.base_url.rstrip("/") != url and db.query(JellyfinAccount).filter_by(integration_id=current.id).first():
             return _jf_redirect("error", "Cannot change Jellyfin server while imported accounts exist; unlink/clear them first")
+        if current.base_url.rstrip("/") != url:
+            current.jellyfin_enforce_unlinked = False
         current.base_url, current.secret = url, key
     db.add(AuditLog(actor=settings.admin_username, action="jellyfin.connection", target_type="integration", target_id="jellyfin", detail="Saved and tested read-only Jellyfin connection"))
     db.commit()
@@ -3164,6 +3185,7 @@ def jellyfin_save(request: Request, base_url: str = Form(...), api_key: str = Fo
 
 
 @app.post("/integrations/jellyfin/sync")
+@serialized_jellyfin
 def jellyfin_sync(request: Request, db: Session = Depends(get_db)):
     gate = auth(request)
     if gate:
@@ -3193,7 +3215,37 @@ def jellyfin_sync(request: Request, db: Session = Depends(get_db)):
     return _jf_redirect("notice", f"Discovered {len(users)} Jellyfin users ({new_count} new); saved existing links")
 
 
+@app.post("/integrations/jellyfin/unlinked-access")
+@serialized_jellyfin
+def jellyfin_unlinked_access(request: Request, mode: str = Form(...), db: Session = Depends(get_db)):
+    gate = auth(request)
+    if gate:
+        return gate
+    integration = db.query(Integration).filter(Integration.kind == "jellyfin").first()
+    if not integration or (mode != "disable" and not integration.enabled):
+        return _jf_redirect("error", "Configure and enable Jellyfin first")
+    if mode not in {"enable", "disable", "run"}:
+        return _jf_redirect("error", "Choose a valid Jellyfin enforcement action")
+    if mode != "run":
+        integration.jellyfin_enforce_unlinked = mode == "enable"
+        db.add(AuditLog(actor=settings.admin_username, action="jellyfin.unlinked.policy",
+                        target_type="integration", target_id=str(integration.id),
+                        detail=f"Automatic unlinked enforcement {mode}d"))
+        db.commit()
+    if mode == "disable":
+        return _jf_redirect("notice", "Automatic unlinked enforcement disabled; previously removed access is not restored")
+    try:
+        result = reconcile_jellyfin_unlinked(db, integration)
+    except JellyfinError:
+        return _jf_redirect("error", "Jellyfin enforcement could not complete; check the connection and try again")
+    summary = (f"Jellyfin unlinked access: {result['applied']} stripped, "
+               f"{result['unchanged']} already restricted, {result['linked']} linked untouched, "
+               f"{result['skipped_admin']} administrators protected, {result['failed']} failed")
+    return _jf_redirect("error" if result["failed"] else "notice", summary)
+
+
 @app.post("/integrations/jellyfin/create-missing")
+@serialized_jellyfin
 def jellyfin_create_missing(request: Request, confirm: str = Form(""), db: Session = Depends(get_db)):
     gate = auth(request)
     if gate:
@@ -3265,6 +3317,7 @@ def jellyfin_create_missing(request: Request, confirm: str = Form(""), db: Sessi
 
 
 @app.post("/integrations/jellyfin/link")
+@serialized_jellyfin
 def jellyfin_link(request: Request, account_id: int = Form(...), customer_id: str = Form(""), db: Session = Depends(get_db)):
     gate = auth(request)
     if gate:
