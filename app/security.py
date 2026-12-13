@@ -16,7 +16,7 @@ def _session_version() -> str:
 
 
 def valid_credentials(username: str, password: str) -> bool:
-    return hmac.compare_digest(username, settings.admin_username) and hmac.compare_digest(password, settings.admin_password)
+    return hmac.compare_digest(username.encode("utf-8"), settings.admin_username.encode("utf-8")) and hmac.compare_digest(password.encode("utf-8"), settings.admin_password.encode("utf-8"))
 
 
 def logged_in(request: Request) -> bool:
