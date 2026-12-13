@@ -1058,3 +1058,16 @@ a.button-link, .button-link{white-space:nowrap}
   .dashboard-audit-link .button-link{width:100%}
 }
 @media(max-width:480px){.audit-filters{grid-template-columns:1fr}.audit-filter-actions .button-link{margin-left:0}.audit-filter-actions>*{flex:1}.audit-pagination{justify-content:center}.audit-page-controls{justify-content:center}}
+
+/* Customer portal privacy notice */
+.portal-privacy-footer{margin:18px 0 0;text-align:center;font-size:12px;line-height:1.5}
+.portal-privacy-footer a{display:inline-block;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:8px 12px}
+.portal-privacy-footer a:hover,.portal-privacy-footer a:focus-visible{color:#eef2f7}
+.portal-login-card .portal-privacy-footer{margin:0}
+.portal-policy-page{width:min(760px,100%);margin:0 auto;padding:26px 16px max(26px,env(safe-area-inset-bottom))}
+.portal-policy-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.portal-policy-content{line-height:1.6}
+.portal-policy-content h1{font-size:28px;margin:0 0 12px}
+.portal-policy-content h2{font-size:17px;margin:23px 0 6px}
+.portal-policy-content p{margin:0 0 10px;overflow-wrap:anywhere}
+.portal-policy-content a{color:inherit;text-decoration:underline;text-underline-offset:3px}

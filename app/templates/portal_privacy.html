@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f141c">
+  <title>Privacy Policy · Share Manager</title>
+  <link rel="icon" href="/static/icons/favicon.ico">
+  <link rel="stylesheet" href="/static/app.css?v={{ app_version }}">
+</head>
+<body class="portal-body">
+<main class="portal-main portal-policy-page">
+  <header class="portal-policy-header">
+    <div class="portal-login-brand"><div class="portal-brand-mark">SM</div><div><strong>Share Manager</strong><span>Customer Portal</span></div></div>
+    <a class="button-link secondary" href="/portal">Back to portal</a>
+  </header>
+  <section class="portal-info-section portal-policy-content">
+    <h1>Privacy Policy</h1>
+    <p>This notice explains how Share Manager handles information when you use the customer portal and related services. Your service administrator operates this installation and is your point of contact for privacy questions.</p>
+    <h2>Information used to provide your service</h2>
+    <p>Share Manager keeps your account details, contact information where provided, linked service accounts, subscription and payment records, and account-credit history so your administrator can manage your access, billing and support. Your portal password is stored as a password hash, not as readable text.</p>
+    <h2>Portal usage</h2>
+    <p>To help your administrator understand how the portal is used and maintain the service, Share Manager records successful sign-ins, the most recent activity time, daily counts of visits to certain portal sections, session counts and content-request link usage. These statistics relate to your account within Share Manager.</p>
+    <p>The portal's usage statistics do not include browsing outside Share Manager, mouse movements, scrolling or advertising telemetry. Network addresses may be used separately for sign-in protection, service operation and stream-limit enforcement. Hosting infrastructure and reverse proxies may also keep technical access logs.</p>
+    <h2>Connected services</h2>
+    <p>Where enabled for your account, connected services such as Plex, Jellyfin, Tautulli, IPTV providers or content-request platforms may exchange information with Share Manager to manage access, entitlements and service usage. For example, Tautulli can supply viewing history, playback device information and stream-limit events. Connected services may have their own privacy policies and logging practices.</p>
+    <h2>Support and notifications</h2>
+    <p>Support messages, attachments and related records are retained to help resolve requests. If you enable browser push notifications, Share Manager stores the subscription details and preferences needed to deliver them through the browser's push service. You can manage notifications from your account settings.</p>
+    <h2>Cookies and local storage</h2>
+    <p>The portal uses a session cookie to keep you signed in and may cache application assets on your device for the installed portal experience. Share Manager's built-in portal analytics are not advertising trackers.</p>
+    <h2>Access and retention</h2>
+    <p>Authorised service administrators can access operational records for billing, support, security and service management. Records may also be included in database backups. Retention periods, backup arrangements and any additional processing by the hosting provider depend on how your administrator operates this installation.</p>
+    <h2>Questions and privacy requests</h2>
+    <p>If you have questions about your information, want to request a copy or correction, or wish to ask about deletion or other applicable privacy rights, contact your service administrator through <a href="/portal/tickets">Support</a> in the portal or your usual service contact channel. Your administrator can explain the applicable retention periods and how your request will be handled.</p>
+  </section>
+  {% include '_portal_privacy_footer.html' %}
+</main>
+</body>
+</html>

@@ -1,3 +1,12 @@
+## v0.19.6 — Customer portal privacy policy
+
+- Replace the prominent account-dashboard analytics notice with a discreet **Privacy Policy** footer link on customer portal pages and the sign-in screen.
+- Add a public, mobile-friendly privacy notice at `/portal/privacy`, available without signing in. It describes the application's account records, basic usage metrics, connected-service activity, support, notifications, cookies and security-related processing.
+- Existing analytics, account access and retention behaviour are unchanged. Viewing the policy does not increment the portal's usage counters.
+- The included notice describes the application rather than certifying a particular deployment's legal compliance. Operators should review it against their actual controller/contact details, legal bases, retention, hosting and integration arrangements before relying on it as their full privacy notice.
+
+Upgrade by pulling and redeploying `ghcr.io/zeragonii/share-manager:0.19.6` (or `latest`). No database migration or new configuration is required.
+
 ## v0.19.5 — Administrator audit log viewer and versioned browser title
 
 - Open **Audit Log** in the administrator sidebar or **View all activity** on the dashboard to browse existing PostgreSQL audit history.

@@ -896,6 +896,14 @@ def logout():
     return response
 
 
+@app.get("/portal/privacy", response_class=HTMLResponse)
+def portal_privacy(request: Request):
+    # Public notice: no customer lookup, session requirement or analytics event.
+    return templates.TemplateResponse(
+        request=request, name="portal_privacy.html", context={"app_version": APP_VERSION}
+    )
+
+
 @app.get("/portal/login", response_class=HTMLResponse)
 def portal_login_page(request: Request, db: Session = Depends(get_db)):
     if _portal_customer(request, db):

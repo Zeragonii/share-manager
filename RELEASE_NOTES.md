@@ -1,3 +1,11 @@
+## 0.19.6 — Customer portal privacy policy
+
+- Move the account-dashboard analytics disclosure to a dedicated public privacy page.
+- Add a discreet footer link on customer pages and sign-in; keep the policy readable on mobile and without authentication.
+- Document existing usage metrics, service integrations, security-related logging, support and notification processing.
+- Preserve all existing collection and retention behaviour; exclude the policy page from portal analytics.
+- Add regression coverage. No migration or new configuration required.
+
 ## 0.19.5 — Administrator audit log viewer and versioned browser title
 
 - Add an authenticated, read-only audit viewer with a sidebar link and dashboard View all activity link.

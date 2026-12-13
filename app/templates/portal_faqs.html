@@ -10,5 +10,6 @@
 </div></section>{% endfor %}
 {% if not entries %}<section class="portal-info-section"><div class="portal-empty"><strong>No FAQs are available for your services yet.</strong><span>If you need help, open a support ticket.</span></div></section>{% endif %}
 <div class="portal-empty" id="faq-no-results" hidden><strong>No matching FAQs.</strong><span>Try a different search.</span></div></div>
+{% include '_portal_privacy_footer.html' %}
 </main>{{ portal_bottom_nav('faqs') }}</div></div>
 <script>(()=>{const q=document.getElementById('faq-search'),none=document.getElementById('faq-no-results');if(q){q.addEventListener('input',()=>{const term=q.value.trim().toLowerCase();let visible=0;document.querySelectorAll('[data-faq-category]').forEach(cat=>{let n=0;cat.querySelectorAll('[data-faq-item]').forEach(item=>{const show=!term||item.dataset.search.includes(term);item.hidden=!show;if(show){n++;visible++;}});cat.hidden=n===0;});if(none)none.hidden=visible!==0;});}if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}})();</script></body></html>
