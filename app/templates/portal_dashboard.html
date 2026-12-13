@@ -42,6 +42,7 @@
   {% endif %}
   <section class="portal-info-section portal-security-section">
     <div class="portal-section-heading"><div><h2>Security</h2><span class="muted">Change your customer portal password</span></div></div>
+    <div class="row between mfa-portal-summary"><div><strong>Two-factor authentication</strong><p class="muted">{{ 'Enabled' if customer.totp_secret else 'Optional extra protection for your portal account' }}</p></div><a class="button-link secondary" href="/portal/security">Manage 2FA</a></div>
     <details class="portal-password-change">
       <summary>Change password</summary>
       <form method="post" action="/portal/password" class="portal-password-change-form">
@@ -89,9 +90,9 @@
   const registration = () => navigator.serviceWorker.ready;
   async function current(){ return (await registration()).pushManager.getSubscription(); }
   async function refresh(){ const sub=await current(); status.textContent=sub?'Enabled on this device':'Not enabled on this device'; }
-  document.getElementById('push-enable').onclick=async()=>{ try { if(Notification.permission==='denied') throw new Error('Notifications are blocked in browser/OS settings'); const key=(await (await fetch('/portal/api/push/public-key')).json()).public_key; const reg=await registration(); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)}); const r=await fetch('/portal/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub.toJSON())}); if(!r.ok) throw new Error((await r.json()).error||'Subscription failed'); status.textContent='Enabled on this device'; } catch(e){ status.textContent=e.message; } };
-  document.getElementById('push-disable').onclick=async()=>{ const sub=await current(); if(!sub){return refresh();} await fetch('/portal/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}); await sub.unsubscribe(); refresh(); };
-  document.getElementById('push-test').onclick=async()=>{ status.textContent='Sending test…'; const r=await fetch('/portal/api/push/test',{method:'POST'}); const d=await r.json(); status.textContent=d.ok?`Test sent to ${d.delivered} device(s)`:'No enabled push subscription received the test'; };
+  document.getElementById('push-enable').onclick=async()=>{ try { if(Notification.permission==='denied') throw new Error('Notifications are blocked in browser/OS settings'); const key=(await (await smFetch('/portal/api/push/public-key')).json()).public_key; const reg=await registration(); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)}); const r=await smFetch('/portal/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub.toJSON())}); if(!r.ok) throw new Error((await r.json()).error||'Subscription failed'); status.textContent='Enabled on this device'; } catch(e){ status.textContent=e.message; } };
+  document.getElementById('push-disable').onclick=async()=>{ const sub=await current(); if(!sub){return refresh();} await smFetch('/portal/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}); await sub.unsubscribe(); refresh(); };
+  document.getElementById('push-test').onclick=async()=>{ status.textContent='Sending test…'; const r=await smFetch('/portal/api/push/test',{method:'POST'}); const d=await r.json(); status.textContent=d.ok?`Test sent to ${d.delivered} device(s)`:'No enabled push subscription received the test'; };
   refresh();
 })();
 </script>

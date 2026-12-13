@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+<header><h1>Security</h1><p>Manage optional local administrator authentication. External authentication proxies can continue to provide their own protection.</p></header>
+{% set mfa_action = '/security/mfa' %}{% include '_mfa_panel.html' %}
+{% endblock %}

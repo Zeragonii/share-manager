@@ -238,6 +238,7 @@
         <div><span>Last login</span><strong>{{ c.portal_last_login_at.strftime('%Y-%m-%d %H:%M') if c.portal_last_login_at else 'Never' }}</strong></div>
       </div>
       <div class="portal-admin-actions">
+        {% if c.totp_secret %}<details class="mfa-reset-panel"><summary>Reset lost two-factor authentication</summary><form method="post" action="/customers/{{ c.id }}/portal/mfa/reset" class="mfa-form"><p class="muted">Verify the customer's identity before resetting 2FA. Their existing portal sessions will be revoked.</p><label>Administrator password<input type="password" name="password" autocomplete="current-password" required></label><label>Administrator 2FA code (if enabled)<input name="otp" autocomplete="one-time-code" maxlength="32"></label><label>Type RESET to confirm<input name="confirmation" required></label><button type="submit" class="danger">Reset customer 2FA</button></form></details>{% endif %}
         <form method="post" action="/customers/{{ c.id }}/portal/reset" onsubmit="return confirm('Reset this customer portal password? Existing portal sessions will be signed out.');"><button type="submit" class="secondary">Reset password</button></form>
         <form method="post" action="/customers/{{ c.id }}/portal/disable" onsubmit="return confirm('Disable portal access for {{ c.name|e }}? Existing portal sessions will be revoked.');"><button type="submit" class="danger">Disable portal</button></form>
       </div>

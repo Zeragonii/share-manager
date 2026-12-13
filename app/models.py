@@ -20,6 +20,9 @@ class Customer(Base):
     portal_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     portal_username: Mapped[str | None] = mapped_column(String(120), nullable=True, unique=True)
     portal_password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_last_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    totp_recovery_hashes: Mapped[str | None] = mapped_column(Text, nullable=True)
     portal_session_version: Mapped[int] = mapped_column(Integer, default=1)
     portal_enabled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     portal_disabled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -47,6 +50,16 @@ class Customer(Base):
     credits: Mapped[list["SubscriptionCredit"]] = relationship(back_populates="customer", cascade="all, delete-orphan")
     support_tickets: Mapped[list["SupportTicket"]] = relationship(back_populates="customer", cascade="all, delete-orphan")
     referrer: Mapped["Customer"] = relationship(remote_side="Customer.id", foreign_keys=[referrer_customer_id], uselist=False)
+
+
+class AdminSecurity(Base):
+    """Singleton local administrator MFA state; no dependency on customer rows."""
+    __tablename__ = "admin_security"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_version: Mapped[str] = mapped_column(String(64), default="legacy")
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_last_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    totp_recovery_hashes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class PortalDailyMetric(Base):

@@ -9,6 +9,7 @@
     <form method="post" action="/portal/login" class="portal-login-form">
       <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <label>Two-factor code (if enabled)<input name="otp" autocomplete="one-time-code" maxlength="32" placeholder="Authenticator or recovery code"></label>
       <button type="submit">Sign in</button>
     </form>
     {% include '_portal_privacy_footer.html' %}

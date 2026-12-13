@@ -1071,3 +1071,16 @@ a.button-link, .button-link{white-space:nowrap}
 .portal-policy-content h2{font-size:17px;margin:23px 0 6px}
 .portal-policy-content p{margin:0 0 10px;overflow-wrap:anywhere}
 .portal-policy-content a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+/* Optional authenticator enrolment */
+.mfa-form{display:grid;gap:12px;max-width:560px}
+.mfa-form button{justify-self:start}
+.mfa-setup{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin:14px 0}
+.mfa-qr{width:180px;height:180px;background:#fff;border-radius:8px;padding:8px}
+.mfa-key{display:block;white-space:normal;overflow-wrap:anywhere;letter-spacing:.06em}
+.mfa-recovery-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:14px 0}
+.mfa-recovery-list code{display:block;padding:8px;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+.mfa-portal-summary{flex-wrap:wrap;margin:12px 0;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.mfa-portal-summary p{margin:3px 0}
+.mfa-reset-panel{margin:8px 0}
+@media(max-width:600px){.mfa-setup{grid-template-columns:1fr}.mfa-recovery-list{grid-template-columns:1fr}.mfa-form button{width:100%}}

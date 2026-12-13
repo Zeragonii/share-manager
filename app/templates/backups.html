@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% block content %}
 <header><h1>Disaster recovery</h1><p>Scheduled database backups, retention and verified restore tooling.</p></header>
+<p class="muted">Security note: restoring a backup can restore older password, session and two-factor settings. Restart the application and review enrolled accounts after restoring. Customer 2FA added after a restore point may need to be enrolled again. Keep APP_SECRET separate from your backups and retain operator recovery access.</p>
 {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
 {% if notice %}<div class="alert success">{{ notice }}</div>{% endif %}
 
