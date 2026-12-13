@@ -1777,6 +1777,11 @@ def customers(request: Request, error: str | None = None, notice: str | None = N
             (sub for sub in ordered if sub.status in ASSIGNED_SUBSCRIPTION_STATES),
             ordered[0] if ordered else None,
         )
+        current = customer.ui_subscription
+        customer.ui_month_credit_cost = (
+            max(0, int(current.billing_tier.referral_redeem_cost or 0))
+            if current and current.status in ASSIGNED_SUBSCRIPTION_STATES and current.billing_tier else 0
+        )
         customer.tautulli_activity = activities.get(customer.id)
         customer.portal_username_suggestion = customer.portal_username or _portal_username_suggestion(db, customer)
     tiers = db.query(BillingTier).options(
@@ -2203,6 +2208,8 @@ def bulk_customers(
     billing_tier_id: str = Form(""),
     start_date: str = Form(""),
     db: Session = Depends(get_db),
+    credits: str = Form(""),
+    reason: str = Form(""),
 ):
     gate = auth(request)
     if gate:
@@ -2220,6 +2227,49 @@ def bulk_customers(
     skipped = len(ids) - selected_count
     reconcile_targets: list[Customer] = []
     notification_transitions: list[tuple[Customer, str]] = []
+
+    if action in {"grant_credits", "grant_month_credits"}:
+        clean_reason = reason.strip()
+        if not clean_reason or len(clean_reason) > 500:
+            return RedirectResponse("/customers?error=Enter+a+credit+grant+reason+%281-500+characters%29", status_code=303)
+        fixed_amount = None
+        if action == "grant_credits":
+            try:
+                fixed_amount = int(credits)
+                if not 1 <= fixed_amount <= 2147483647:
+                    raise ValueError("invalid credit amount")
+            except (ValueError, TypeError):
+                return RedirectResponse("/customers?error=Enter+a+positive+whole+number+of+credits", status_code=303)
+
+        # Use server-side redemption costs, not values supplied by the browser.
+        grants = []
+        for customer in customers:
+            amount = fixed_amount
+            if action == "grant_month_credits":
+                try:
+                    _, _, amount, _, _ = redemption_quote(db, customer)
+                except ValueError:
+                    skipped += 1
+                    continue
+            grants.append((customer, amount))
+        if not grants:
+            return RedirectResponse("/customers?error=No+selected+customers+have+an+eligible+redemption+tier", status_code=303)
+        try:
+            for customer, amount in grants:
+                entry = grant_account_credits(db, customer, credits=amount, reason=clean_reason, actor=settings.admin_username)
+                db.add(AuditLog(
+                    actor=settings.admin_username, action="account_credit.grant", target_type="customer",
+                    target_id=str(customer.id), detail=f"+{entry.credits} credits · {entry.description} (bulk)",
+                ))
+            db.commit()
+        except (ValueError, TypeError) as exc:
+            db.rollback()
+            return RedirectResponse(f"/customers?error={quote_plus(str(exc))}", status_code=303)
+        total = sum(amount for _, amount in grants)
+        detail = f"Granted {total} account credits to {len(grants)} customer(s)"
+        if skipped:
+            detail += f"; {skipped} skipped (missing, archived or no redeemable tier)"
+        return RedirectResponse(f"/customers?notice={quote_plus(detail)}", status_code=303)
 
     if action == "status":
         allowed = {"active", "grace", "suspended", "cancelled", "exempt"}

@@ -1,3 +1,11 @@
+## 0.19.4 — Bulk account credit grants
+
+- Add fixed-amount and tier-specific one-calendar-month grants to the Customers bulk action bar.
+- Show estimated recipient counts, totals and skips before confirmation; resolve costs server-side.
+- Require a reason and valid positive whole-number fixed amount; exclude archived records and skip unavailable redemption tiers in month mode.
+- Reuse individual account-credit ledger and audit entries without changing billing dates or financial reporting.
+- Add regression coverage for mixed tiers, duplicate selections, archived accounts, invalid inputs and rollback. No migration required.
+
 ## 0.19.3 — Unified Plex and Jellyfin onboarding
 
 - Opt-in Jellyfin account provisioning through existing customer reconciliation, including Plex onboarding and scheduled billing checks.

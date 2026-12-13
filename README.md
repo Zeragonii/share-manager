@@ -1,3 +1,14 @@
+## v0.19.4 — Bulk account credit grants
+
+On **Customers**, select individual customers, **Select visible**, or **Select all customers**, then choose:
+
+- **Grant account credits** gives every selected non-archived customer the same positive whole-number amount, even if no billing tier is assigned.
+- **Grant one month's worth of credits** uses each customer's currently assigned billing tier redemption cost for one calendar month. Customers without a redeemable tier are skipped.
+- Enter a reason, review the estimated recipient count and total credits, then confirm. The server recalculates monthly costs and reports actual awards and skips.
+- Grants use the existing account-credit ledger and individual audit logs. They do not change subscription dates, payments, revenue or referral-earned statistics. Customers redeem credits normally in their portal.
+
+Upgrade by pulling and redeploying `ghcr.io/zeragonii/share-manager:0.19.4` (or `latest`). No database migration or new configuration is required.
+
 ## v0.19.3 — Unified Plex & Jellyfin customer onboarding
 
 Enable **Integrations → Jellyfin → Automatic Jellyfin account provisioning** to create eligible missing Jellyfin accounts through the existing customer reconciliation engine.

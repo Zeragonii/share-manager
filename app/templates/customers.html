@@ -121,6 +121,8 @@
         <option value="status">Set status</option>
         <option value="package">Change package</option>
         <option value="reconcile">Reconcile Plex</option>
+        <option value="grant_credits">Grant account credits</option>
+        <option value="grant_month_credits">Grant one month's worth of credits</option>
         <option value="archive">Archive / remove</option>
       </select>
     </label>
@@ -142,11 +144,18 @@
     <label id="bulk-start-field" hidden>Start date
       <input type="date" name="start_date" value="{{ today }}">
     </label>
+    <label id="bulk-credits-field" hidden>Credits per customer
+      <input type="number" id="bulk-credits" name="credits" min="1" max="2147483647" step="1" disabled>
+    </label>
+    <label id="bulk-credit-reason-field" hidden>Reason
+      <input id="bulk-credit-reason" name="reason" maxlength="500" placeholder="e.g. Christmas goodwill" disabled>
+    </label>
     <div class="customer-bulk-submit">
       <button type="submit" id="bulk-apply" disabled>Apply to selected</button>
     </div>
   </div>
   <div id="bulk-help" class="muted customer-bulk-help">Select an action to apply it to all checked customers.</div>
+  <div id="bulk-credit-summary" class="customer-bulk-help" aria-live="polite" hidden></div>
 </form>
 {% endif %}
 <div id="customer-filter-empty" class="subtle customer-filter-empty" hidden>No customers match this filter.</div>
@@ -155,7 +164,7 @@
 {% set sub = c.ui_subscription %}
 {% set effective_expiry = sub.manual_access_end if sub and sub.manual_access_end and sub.manual_access_end > today_dt else (sub.grace_until if sub and sub.grace_until else (sub.current_period_end if sub else none)) %}
 {% set ta = c.tautulli_activity %}
-<article class="card customer-card" data-customer-id="{{ c.id }}" data-status="{{ 'exempt' if c.exempt else c.status }}" data-search="{{ (c.name ~ ' ' ~ (c.email or '') ~ ' ' ~ (c.plex_username or '') ~ ' ' ~ (c.notes or ''))|lower|e }}" data-name="{{ c.name|lower|e }}" data-expiry="{{ effective_expiry.isoformat() if effective_expiry else '' }}" data-package="{{ sub.billing_tier.package.name|lower|e if sub else '' }}" data-package-label="{{ sub.billing_tier.package.name|e if sub else '' }}" data-last-streamed="{{ ta.last_streamed_at.isoformat() if ta and ta.last_streamed_at else '' }}" data-watch-time-30d="{{ ta.watch_time_30d if ta else 0 }}" data-tautulli="{{ '1' if ta else '0' }}" data-watching="0">
+<article class="card customer-card" data-customer-id="{{ c.id }}" data-month-credit-cost="{{ c.ui_month_credit_cost|default(0) }}" data-status="{{ 'exempt' if c.exempt else c.status }}" data-search="{{ (c.name ~ ' ' ~ (c.email or '') ~ ' ' ~ (c.plex_username or '') ~ ' ' ~ (c.notes or ''))|lower|e }}" data-name="{{ c.name|lower|e }}" data-expiry="{{ effective_expiry.isoformat() if effective_expiry else '' }}" data-package="{{ sub.billing_tier.package.name|lower|e if sub else '' }}" data-package-label="{{ sub.billing_tier.package.name|e if sub else '' }}" data-last-streamed="{{ ta.last_streamed_at.isoformat() if ta and ta.last_streamed_at else '' }}" data-watch-time-30d="{{ ta.watch_time_30d if ta else 0 }}" data-tautulli="{{ '1' if ta else '0' }}" data-watching="0">
   {% if not archived_mode %}<label class="customer-select-control" title="Select {{ c.name|e }}"><input class="customer-select-checkbox" type="checkbox" name="customer_ids" value="{{ c.id }}" form="bulk-customer-form" aria-label="Select {{ c.name|e }}"></label>{% endif %}
   <button type="button" class="customer-mobile-summary" aria-expanded="false">
     <span class="customer-mobile-identity">
@@ -437,16 +446,44 @@
   const bulkCount = document.getElementById('bulk-selected-count');
   const bulkSelectAll = document.getElementById('bulk-select-all');
   const bulkHelp = document.getElementById('bulk-help');
+  const bulkCreditsField = document.getElementById('bulk-credits-field');
+  const bulkCredits = document.getElementById('bulk-credits');
+  const bulkCreditReasonField = document.getElementById('bulk-credit-reason-field');
+  const bulkCreditReason = document.getElementById('bulk-credit-reason');
+  const bulkCreditSummary = document.getElementById('bulk-credit-summary');
   const selectionBoxes = [...document.querySelectorAll('.customer-select-checkbox')];
 
   function selectedBoxes() { return selectionBoxes.filter(box => box.checked); }
+  function creditAction(action) { return action === 'grant_credits' || action === 'grant_month_credits'; }
+  function creditPreview(action) {
+    const boxes = selectedBoxes();
+    if (action === 'grant_credits') {
+      const amount = Number(bulkCredits.value);
+      const valid = Number.isInteger(amount) && amount >= 1 && amount <= 2147483647;
+      return {eligible: valid ? boxes.length : 0, total: valid ? amount * boxes.length : 0, skipped: 0};
+    }
+    const costs = boxes.map(box => Number(box.closest('.customer-card').dataset.monthCreditCost || 0)).filter(cost => cost > 0);
+    return {eligible: costs.length, total: costs.reduce((sum, cost) => sum + cost, 0), skipped: boxes.length - costs.length};
+  }
   function updateBulkSelection() {
     if (!bulkForm) return;
     const count = selectedBoxes().length;
     bulkForm.hidden = count === 0;
     if (bulkCount) bulkCount.textContent = count;
     if (bulkSelectAll) bulkSelectAll.disabled = count === selectionBoxes.length;
-    if (bulkApply) bulkApply.disabled = count === 0 || !bulkAction?.value;
+    if (bulkApply) {
+      bulkApply.disabled = count === 0 || !bulkAction?.value;
+      if (creditAction(bulkAction?.value)) {
+        const preview = creditPreview(bulkAction.value);
+        bulkApply.disabled = !preview.eligible || !bulkCreditReason.value.trim();
+        bulkApply.textContent = `Grant credits to ${preview.eligible} customer(s)`;
+        bulkCreditSummary.hidden = false;
+        bulkCreditSummary.textContent = `Estimated total: ${preview.total.toLocaleString()} credits across ${preview.eligible} customer(s)` + (preview.skipped ? `; ${preview.skipped} will be skipped (no redeemable tier).` : '.');
+      } else {
+        bulkApply.textContent = 'Apply to selected';
+        bulkCreditSummary.hidden = true;
+      }
+    }
     cards.forEach(card => card.classList.toggle('customer-selected', !!card.querySelector('.customer-select-checkbox:checked')));
   }
 
@@ -456,6 +493,16 @@
     if (bulkStatusField) bulkStatusField.hidden = action !== 'status';
     if (bulkPackageField) bulkPackageField.hidden = action !== 'package';
     if (bulkStartField) bulkStartField.hidden = action !== 'package';
+    if (bulkCreditsField) {
+      bulkCreditsField.hidden = action !== 'grant_credits';
+      bulkCredits.disabled = action !== 'grant_credits';
+      bulkCredits.required = action === 'grant_credits';
+    }
+    if (bulkCreditReasonField) {
+      bulkCreditReasonField.hidden = !creditAction(action);
+      bulkCreditReason.disabled = !creditAction(action);
+      bulkCreditReason.required = creditAction(action);
+    }
     if (bulkHelp) {
       bulkHelp.textContent = action === 'package'
         ? 'Changing package creates a new billing period for every selected customer using the chosen start date.'
@@ -465,7 +512,9 @@
             ? 'Runs the normal idempotent Plex reconciliation for every selected customer with a Plex identity.'
             : action === 'status'
               ? 'Updates the selected customers using the same status and Plex reconciliation rules as individual changes.'
-              : 'Select an action to apply it to all checked customers.';
+              : creditAction(action)
+                 ? 'Adds spendable credits only, without changing billing dates. One-month grants use the current tier redemption cost; customers without a redeemable tier are skipped in that mode.'
+                 : 'Select an action to apply it to all checked customers.';
     }
     updateBulkSelection();
   }
@@ -484,13 +533,23 @@
     updateBulkSelection();
   });
   bulkAction?.addEventListener('change', updateBulkAction);
+  bulkCredits?.addEventListener('input', updateBulkSelection);
+  bulkCreditReason?.addEventListener('input', updateBulkSelection);
   bulkForm?.addEventListener('submit', event => {
     const count = selectedBoxes().length;
     const action = bulkAction?.value || '';
     let message = `Apply this bulk action to ${count} customer${count === 1 ? '' : 's'}?`;
     if (action === 'package') message = `Change package and start a new billing period for ${count} selected customer${count === 1 ? '' : 's'}?`;
     if (action === 'archive') message = `Archive all eligible customers among the ${count} selected customer${count === 1 ? '' : 's'}? Historical data will be preserved.`;
+    if (creditAction(action)) {
+      const preview = creditPreview(action);
+      if (!preview.eligible || !bulkCreditReason.value.trim()) { event.preventDefault(); return; }
+      message = `Grant an estimated ${preview.total.toLocaleString()} account credits across ${preview.eligible} of ${count} selected customer(s)?`;
+      if (preview.skipped) message += ` ${preview.skipped} customer(s) have no redeemable tier and will be skipped.`;
+      message += ' Credits will be added to their balances, not directly to their subscription expiry.';
+    }
     if (!confirm(message)) event.preventDefault();
+    else if (creditAction(action)) bulkApply.disabled = true;
   });
   updateBulkAction();
 
