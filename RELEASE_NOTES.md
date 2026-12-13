@@ -1,3 +1,11 @@
+## 0.19.5 — Administrator audit log viewer and versioned browser title
+
+- Add an authenticated, read-only audit viewer with a sidebar link and dashboard View all activity link.
+- Add literal case-insensitive search, event/actor/customer/date filters, stable server-side pagination and responsive results.
+- Export all matching rows as streamed CSV with spreadsheet formula protection; retain existing data and audit retention behaviour.
+- Show the running application version in admin browser tab titles.
+- Add regression coverage for filtering, pagination, export and access control. No database migration required.
+
 ## 0.19.4 — Bulk account credit grants
 
 - Add fixed-amount and tier-specific one-calendar-month grants to the Customers bulk action bar.

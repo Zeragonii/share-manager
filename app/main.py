@@ -15,8 +15,8 @@ from threading import Event, Lock
 from urllib.parse import quote_plus, urlsplit, urlencode
 from markupsafe import Markup
 
-from fastapi import Depends, FastAPI, Form, Request, UploadFile, File
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
+from fastapi import Depends, FastAPI, Form, Request, UploadFile, File, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.background import BackgroundTask
@@ -113,6 +113,7 @@ from .services.attachments import (
 )
 from .services.seerr import sync_all as sync_seerr_all, customer_usage as seerr_customer_usage, effective_policy as seerr_effective_policy, reconcile_customer as reconcile_seerr_customer
 from .version import APP_VERSION
+from .services.audit import audit_query, audit_csv_lines
 
 
 def reconcile_customer(db, customer, **kwargs):
@@ -4223,6 +4224,69 @@ def delete_payment(request: Request, payment_id: int, db: Session = Depends(get_
             _notify_reconcile_failure(db, payment.customer, exc)
     return RedirectResponse("/payments?notice=Payment+deleted", status_code=303)
 
+
+
+@app.get("/audit-log", response_class=HTMLResponse)
+def audit_log_page(request: Request, q: str = "", action: str = "", actor: str = "",
+                   customer_id: str = "", date_from: str = "", date_to: str = "",
+                   page: int = 1, per_page: int = 50, db: Session = Depends(get_db)):
+    gate = auth(request)
+    if gate:
+        return gate
+    filters = dict(q=q.strip(), action=action.strip(), actor=actor.strip(),
+                   customer_id=customer_id.strip(), date_from=date_from, date_to=date_to)
+    per_page = per_page if per_page in (25, 50, 100, 200) else 50
+    error = None
+    try:
+        query = audit_query(db, **filters)
+        total = query.count()
+        pages = max(1, (total + per_page - 1) // per_page)
+        page = max(1, min(page, pages))
+        rows = query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).offset((page - 1) * per_page).limit(per_page).all()
+    except ValueError as exc:
+        error = str(exc)
+        rows, total, pages, page = [], 0, 1, 1
+    actions = [value for (value,) in db.query(AuditLog.action).distinct().order_by(AuditLog.action)]
+    actors = [value for (value,) in db.query(AuditLog.actor).distinct().order_by(AuditLog.actor)]
+    customers = db.query(Customer).order_by(Customer.name, Customer.id).all()
+    customer_names = {str(c.id): c.name for c in customers}
+    filter_params = {key: value for key, value in filters.items() if value}
+    base = {**filter_params, "per_page": per_page}
+    response = render(request, "audit_log.html", rows=rows, total=total, page=page, pages=pages,
+                      per_page=per_page, filters=filters, actions=actions, actors=actors,
+                      customers=customers, customer_names=customer_names, error=error,
+                      previous_url="/audit-log?" + urlencode({**base, "page": page - 1}) if page > 1 else None,
+                      next_url="/audit-log?" + urlencode({**base, "page": page + 1}) if page < pages else None,
+                      export_url="/audit-log/export?" + urlencode(filter_params))
+    response.headers["Cache-Control"] = "no-store"
+    if error:
+        response.status_code = 400
+    return response
+
+
+@app.get("/audit-log/export")
+def audit_log_export(request: Request, q: str = "", action: str = "", actor: str = "",
+                     customer_id: str = "", date_from: str = "", date_to: str = "",
+                     db: Session = Depends(get_db)):
+    gate = auth(request)
+    if gate:
+        return gate
+    filters = dict(q=q.strip(), action=action.strip(), actor=actor.strip(),
+                   customer_id=customer_id.strip(), date_from=date_from, date_to=date_to)
+    try:
+        audit_query(db, **filters)  # Validate before sending download headers.
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    def generate():
+        # Own the export session for the lifetime of the streaming iterator.
+        with SessionLocal() as export_db:
+            yield from audit_csv_lines(audit_query(export_db, **filters))
+
+    filename = f"share-manager-audit-{datetime.utcnow():%Y%m%d-%H%M%S}.csv"
+    return StreamingResponse(generate(), media_type="text/csv",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                                      "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/stream-limits", response_class=HTMLResponse)

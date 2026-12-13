@@ -1027,3 +1027,34 @@ a.button-link, .button-link{white-space:nowrap}
   .suspension-policy-actions{justify-content:stretch}
   .suspension-policy-actions button{width:100%;min-width:0}
 }
+
+/* Administrator audit log */
+.dashboard-audit-link{display:flex;justify-content:flex-end;margin-top:12px}
+.audit-heading{gap:12px;flex-wrap:wrap}
+.audit-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.audit-filters label{min-width:0}
+.audit-filter-actions,.audit-page-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.audit-filter-actions{grid-column:1/-1}
+.audit-filter-actions .button-link{margin-left:auto}
+.audit-results-heading{flex-wrap:wrap;margin-bottom:12px}
+.audit-results-heading h2{margin:0}
+.audit-table td{vertical-align:top;overflow-wrap:anywhere}
+.audit-table time{white-space:nowrap}
+.audit-table code{font-size:12px;overflow-wrap:anywhere}
+.audit-detail{white-space:pre-wrap;min-width:180px;max-width:520px}
+.audit-target a{color:inherit;text-decoration:underline}
+.audit-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.audit-page-controls .button-link[aria-disabled="true"]{opacity:.45;pointer-events:none}
+@media(max-width:900px){
+  .audit-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .audit-table,.audit-table tbody,.audit-table tr,.audit-table td{display:block;width:100%;min-width:0}
+  .audit-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .audit-table tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  .audit-table td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:5px 0;border:0;max-width:none}
+  .audit-table td:before{content:attr(data-label);color:var(--muted);font-size:11px}
+  .audit-table td.audit-empty{display:block}
+  .audit-table td.audit-empty:before{content:none}
+  .audit-detail{white-space:pre-wrap}
+  .dashboard-audit-link .button-link{width:100%}
+}
+@media(max-width:480px){.audit-filters{grid-template-columns:1fr}.audit-filter-actions .button-link{margin-left:0}.audit-filter-actions>*{flex:1}.audit-pagination{justify-content:center}.audit-page-controls{justify-content:center}}

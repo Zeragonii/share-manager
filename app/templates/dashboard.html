@@ -109,5 +109,6 @@
       {% for a in recent %}<article class="dashboard-activity-card"><div class="row between"><code>{{ a.action }}</code><time>{{ a.created_at.strftime('%d %b · %H:%M') }}</time></div>{% if a.detail %}<p>{{ a.detail }}</p>{% endif %}</article>{% else %}<p class="muted">No activity yet.</p>{% endfor %}
     </div>
   </details>
+  <div class="dashboard-audit-link"><a class="button-link secondary small-action" href="/audit-log">View all activity</a></div>
 </section>
 {% endblock %}

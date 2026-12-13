@@ -1,0 +1,45 @@
+{% extends 'base.html' %}{% block content %}
+<header class="row between audit-heading">
+  <div><h1>Audit Log</h1><p>Historical administrative and automated events. All timestamps are UTC.</p></div>
+  {% if not error %}<a class="button-link secondary" href="{{ export_url }}">Export matching CSV</a>{% endif %}
+</header>
+<section>
+  <h2>Filters</h2>
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+  <form class="audit-filters" method="get" action="/audit-log">
+    <label>Search<input name="q" type="search" value="{{ filters.q }}" maxlength="500" placeholder="Action, actor, target or detail"></label>
+    <label>Event type<select name="action"><option value="">All event types</option>{% if filters.action and filters.action not in actions %}<option value="{{ filters.action }}" selected>{{ filters.action }}</option>{% endif %}{% for value in actions %}<option value="{{ value }}" {% if filters.action == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Actor<select name="actor"><option value="">All actors</option>{% if filters.actor and filters.actor not in actors %}<option value="{{ filters.actor }}" selected>{{ filters.actor }}</option>{% endif %}{% for value in actors %}<option value="{{ value }}" {% if filters.actor == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Customer<select name="customer_id"><option value="">All customers</option>{% if filters.customer_id and filters.customer_id not in customer_names %}<option value="{{ filters.customer_id }}" selected>Customer #{{ filters.customer_id }}</option>{% endif %}{% for customer in customers %}<option value="{{ customer.id }}" {% if filters.customer_id == customer.id|string %}selected{% endif %}>{{ customer.name }} (#{{ customer.id }}){% if customer.archived %} · archived{% endif %}</option>{% endfor %}</select></label>
+    <label>From (UTC)<input type="date" name="date_from" value="{{ filters.date_from }}"></label>
+    <label>To (UTC, inclusive)<input type="date" name="date_to" value="{{ filters.date_to }}"></label>
+    <label>Rows per page<select name="per_page">{% for size in [25,50,100,200] %}<option value="{{ size }}" {% if per_page == size %}selected{% endif %}>{{ size }}</option>{% endfor %}</select></label>
+    <div class="audit-filter-actions"><button type="submit">Apply filters</button><a class="button-link secondary" href="/audit-log">Clear filters</a></div>
+  </form>
+  <p class="muted">Customer filtering matches linked customer, subscription, payment and support-ticket events. Other integration-wide events remain visible in the unfiltered log.</p>
+</section>
+<section>
+  <div class="row between audit-results-heading"><h2>Events</h2><span class="muted">{{ total }} matching event{{ '' if total == 1 else 's' }}</span></div>
+  <div class="table-wrap"><table class="audit-table">
+    <thead><tr><th scope="col">Timestamp (UTC)</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td data-label="Timestamp"><time datetime="{{ row.created_at.isoformat() }}Z">{{ row.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</time><small class="muted"> #{{ row.id }}</small></td>
+        <td data-label="Action"><code>{{ row.action }}</code></td>
+        <td data-label="Actor">{{ row.actor }}</td>
+        <td class="audit-target" data-label="Target"><span>{% if row.target_type == 'customer' and row.target_id in customer_names %}<a href="/customers/{{ row.target_id }}/history">{{ customer_names[row.target_id] }}</a><br>{% endif %}{{ row.target_type or '—' }}{% if row.target_id %} · {{ row.target_id }}{% endif %}</span></td>
+        <td class="audit-detail" data-label="Detail">{{ row.detail or '—' }}</td>
+      </tr>
+      {% else %}<tr><td class="muted audit-empty" colspan="5">{{ 'Correct the filters to view events.' if error else 'No matching audit events.' }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="audit-pagination">
+    <span class="muted">Page {{ page }} of {{ pages }}{% if total %} · Showing {{ (page - 1) * per_page + 1 }}–{{ (page - 1) * per_page + rows|length }} of {{ total }}{% endif %}</span>
+    <div class="audit-page-controls">
+      {% if previous_url %}<a class="button-link secondary" href="{{ previous_url }}">Previous</a>{% else %}<span class="button-link secondary" aria-disabled="true">Previous</span>{% endif %}
+      {% if next_url %}<a class="button-link secondary" href="{{ next_url }}">Next</a>{% else %}<span class="button-link secondary" aria-disabled="true">Next</span>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,3 +1,13 @@
+## v0.19.5 — Administrator audit log viewer and versioned browser title
+
+- Open **Audit Log** in the administrator sidebar or **View all activity** on the dashboard to browse existing PostgreSQL audit history.
+- Search action, actor, target type/ID and details; filter by exact event type, actor, customer, inclusive UTC date range and page size. Customer filtering covers directly linked customer, payment, subscription and support-ticket audit events, including archived customer records.
+- View timestamps (UTC), actors, targets and full details, newest first with stable server-side pagination. Download all matching records as CSV (not just the visible page); spreadsheet formula-like cells are escaped.
+- The viewer and CSV endpoint are read-only and require administrator authentication. The customer portal is unchanged.
+- Admin browser tabs now display **Share Manager - 0.19.5** using the running application's version, automatically updating on future releases.
+
+Upgrade by pulling and redeploying `ghcr.io/zeragonii/share-manager:0.19.5` (or `latest`). Existing audit rows are immediately available; no database migration or new configuration is required.
+
 ## v0.19.4 — Bulk account credit grants
 
 On **Customers**, select individual customers, **Select visible**, or **Select all customers**, then choose:
