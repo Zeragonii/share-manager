@@ -1,3 +1,12 @@
+## 0.20.0 — Security hardening
+
+- Add session-bound CSRF enforcement at the application route boundary, tokenized HTML forms and same-origin JavaScript mutations.
+- Add optional administrator and customer TOTP with local QR setup, encrypted secrets, single-use hashed recovery codes, replay prevention, session revocation and administrator/operator recovery.
+- Add bounded per-IP, per-account and per-pair login throttling; log rejected admitted attempts.
+- Expose secure-cookie and trusted-proxy settings in Compose; disable public API docs by default; add security headers, report-only CSP and opt-in strict production credential checks.
+- Add review-branch and pull-request regression testing plus dependency vulnerability scanning.
+- Automatic additive schema migration. See SECURITY_UPGRADE.md for the release checklist and recovery/rollback limitations.
+
 ## 0.19.6 — Customer portal privacy policy
 
 - Move the account-dashboard analytics disclosure to a dedicated public privacy page.

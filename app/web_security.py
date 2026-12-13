@@ -6,6 +6,7 @@ import secrets
 import time
 from collections import deque
 from threading import Lock
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.routing import APIRoute
@@ -18,6 +19,11 @@ from .security import serializer, portal_serializer
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 SEED_COOKIE = "sm_csrf_seed"
+
+
+def seed_cookie_name():
+    return "__Host-sm_csrf_seed" if settings.session_cookie_secure else SEED_COOKIE
+
 SEED_RE = re.compile(r"[0-9a-f]{64}\Z")
 FORM_RE = re.compile(r"""<form\b(?:[^>"']|"[^"]*"|'[^']*')*>""", re.I | re.S)
 POST_RE = re.compile(r"""\bmethod\s*=\s*(?:"post"|'post'|post(?=\s|>))""", re.I)
@@ -38,7 +44,7 @@ def token_for_request(request):
     if raw:
         material = "session:" + raw
     else:
-        seed = getattr(request.state, "csrf_seed", None) or request.cookies.get(SEED_COOKIE, "")
+        seed = getattr(request.state, "csrf_seed", None) or request.cookies.get(seed_cookie_name(), "")
         if not SEED_RE.fullmatch(seed):
             return ""
         material = "anonymous:" + seed
@@ -96,6 +102,18 @@ class CsrfRoute(APIRoute):
             # Reject explicit browser cross-origin submissions even if a token leaks.
             if request.headers.get("sec-fetch-site", "").lower() in {"cross-site", "same-site"}:
                 return _csrf_rejection(request)
+            # The external Host must be preserved by the trusted reverse proxy.
+            # The token remains mandatory even when Origin is absent (older clients).
+            origin = request.headers.get("origin")
+            if origin is not None:
+                try:
+                    source = urlsplit(origin)
+                    if (source.scheme not in {"http", "https"} or not source.netloc
+                            or source.netloc.lower() != request.headers.get("host", "").lower()
+                            or (settings.session_cookie_secure and source.scheme != "https")):
+                        return _csrf_rejection(request)
+                except ValueError:
+                    return _csrf_rejection(request)
             expected = token_for_request(request)
             if not expected:
                 return _csrf_rejection(request)
@@ -129,12 +147,12 @@ def install_security_middleware(app):
     async def browser_security(request: Request, call_next):
         path = request.url.path
         if request.method == "GET" and path in {"/login", "/portal/login"}:
-            seed = request.cookies.get(SEED_COOKIE, "")
+            seed = request.cookies.get(seed_cookie_name(), "")
             if not SEED_RE.fullmatch(seed):
                 request.state.csrf_seed = secrets.token_hex(32)
         response = await call_next(request)
         if getattr(request.state, "csrf_seed", None):
-            response.set_cookie(SEED_COOKIE, request.state.csrf_seed, httponly=True,
+            response.set_cookie(seed_cookie_name(), request.state.csrf_seed, httponly=True,
                                 secure=settings.session_cookie_secure, samesite="lax", path="/")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")

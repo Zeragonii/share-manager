@@ -3,6 +3,8 @@ name: Pull request tests
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: ['review/v0.20.0']
 
 permissions:
   contents: read
@@ -22,3 +24,16 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://sharemanager:test@127.0.0.1:5432/sharemanager
         run: python -m pytest -q
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install vulnerability scanner
+        run: python -m pip install pip-audit
+      - name: Scan runtime dependencies
+        run: python -m pip_audit -r requirements.txt
