@@ -4,7 +4,7 @@
 - Add optional administrator and customer TOTP with local QR setup, encrypted secrets, single-use hashed recovery codes, replay prevention, session revocation and administrator/operator recovery.
 - Add bounded per-IP, per-account and per-pair login throttling; log rejected admitted attempts.
 - Expose secure-cookie and trusted-proxy settings in Compose; disable public API docs by default; add security headers, report-only CSP and opt-in strict production credential checks.
-- Add review-branch and pull-request regression testing plus dependency vulnerability scanning.
+- Add review-branch and pull-request regression testing plus dependency vulnerability scanning; require a clean runtime dependency scan before release publication. Upgrade python-multipart to 0.0.31 to address advisories detected in 0.0.20.
 - Automatic additive schema migration. See SECURITY_UPGRADE.md for the release checklist and recovery/rollback limitations.
 
 ## 0.19.6 — Customer portal privacy policy

@@ -5,7 +5,7 @@
 - Bounded login throttling per address, account and address/account pair for both login realms, plus security-setting reauthentication; rejected admitted sign-ins recorded in Audit Log without credentials or raw IP addresses.
 - Secure-cookie configuration is passed through Docker Compose, including renewal of existing valid cookies without extending their signed expiry; HTTPS-only seed cookie when enabled.
 - Disable FastAPI documentation endpoints by default, retain authenticated application APIs, add browser security headers and a report-only CSP for the existing inline frontend.
-- Add explicit production credential validation, trusted-proxy configuration, security regression tests and dependency vulnerability scanning.
+- Add explicit production credential validation, trusted-proxy configuration, security regression tests and dependency vulnerability scanning, with a scan required before publication. Upgrade python-multipart to 0.0.31 to address detected advisories.
 
 See [SECURITY_UPGRADE.md](SECURITY_UPGRADE.md) for deployment, recovery, rollback and verification steps. The upgrade adds customer MFA columns and a local administrator security table automatically at startup. MFA is opt-in. Existing sessions remain valid unless their account's factor generation changes; an already-open form may need a refresh after upgrading.
 

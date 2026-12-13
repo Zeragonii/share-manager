@@ -47,7 +47,7 @@ This resets only local administrator MFA, revokes all previous admin cookies and
 
 ## Review before release
 
-- Test suite and dependency-audit jobs must be reviewed; investigate failures and vulnerabilities rather than bypassing checks.
+- Test suite and dependency-audit jobs must be reviewed; investigate failures and vulnerabilities rather than bypassing checks. The publication workflow also runs the dependency audit before creating the release tag or publishing an image. The initial review scan found known vulnerabilities in python-multipart 0.0.20; the candidate now pins 0.0.31, the highest fixed version identified by that scan.
 - Stage against a disposable copy of PostgreSQL, not the live database. Verify existing no-MFA admin and customer sessions, both sign-in/out flows, customer/account isolation, passwords, bulk grant, ticket upload/download/delete, push subscriptions, payment recording, restore upload and NEXA forms. Check browser console for unexpected script errors. Confirm Secure/HttpOnly/SameSite cookie flags and public API-doc 404s; verify Authentik cannot be bypassed directly.
 - Test optional MFA enrolment and logout/login for both realms, rejection of missing/incorrect/replayed codes, recovery codes, rotation, disable, administrator customer reset, and offline admin recovery. Test two different customer accounts and ensure one cannot access another's records.
 - Test old open tabs, same-origin POSTs and cross-origin/tokenless requests; verify 403 without side effects. Test reverse proxy trusted-client IP behavior. Check the privacy page signed out.
