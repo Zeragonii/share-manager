@@ -42,6 +42,7 @@
   {% endif %}
   <section class="portal-info-section portal-security-section">
     <div class="portal-section-heading"><div><h2>Security</h2><span class="muted">Change your customer portal password</span></div></div>
+    <div class="row between mfa-portal-summary"><div><strong>Two-factor authentication</strong><p class="muted">{{ 'Enabled' if customer.totp_secret else 'Optional extra protection for your portal account' }}</p></div><a class="button-link secondary" href="/portal/security">Manage 2FA</a></div>
     <details class="portal-password-change">
       <summary>Change password</summary>
       <form method="post" action="/portal/password" class="portal-password-change-form">

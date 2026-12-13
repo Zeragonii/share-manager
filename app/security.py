@@ -25,17 +25,29 @@ def logged_in(request: Request) -> bool:
         return False
     try:
         payload = serializer.loads(raw, max_age=settings.session_max_age_seconds)
-        return (
+        if not (
             isinstance(payload, dict)
             and payload.get("username") == settings.admin_username
-            and hmac.compare_digest(str(payload.get("version", "")), _session_version())
-        )
+            and hmac.compare_digest(str(payload.get("version", "")).encode(), _session_version().encode())
+        ):
+            return False
+        # Preserve pre-upgrade sessions until MFA is enrolled. A changed factor
+        # generation invalidates all previously signed administrator sessions.
+        from .db import SessionLocal
+        from .models import AdminSecurity
+        with SessionLocal() as db:
+            row = db.get(AdminSecurity, 1)
+            expected = row.session_version if row else "legacy"
+        return hmac.compare_digest(str(payload.get("mfa_version", "legacy")).encode(), expected.encode())
     except (BadSignature, SignatureExpired):
+        return False
+    except Exception:
+        # Authentication fails closed if administrator MFA state is unavailable.
         return False
 
 
-def make_session() -> str:
-    return serializer.dumps({"username": settings.admin_username, "version": _session_version()})
+def make_session(mfa_version: str = "legacy") -> str:
+    return serializer.dumps({"username": settings.admin_username, "version": _session_version(), "mfa_version": mfa_version})
 
 
 def hash_portal_password(password: str) -> str:

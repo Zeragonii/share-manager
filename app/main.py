@@ -30,6 +30,7 @@ from .models import (
     ACCESS_SUBSCRIPTION_STATES,
     ASSIGNED_SUBSCRIPTION_STATES,
     AuditLog,
+    AdminSecurity,
     BillingTier,
     BackupSettings,
     Customer,
@@ -115,6 +116,8 @@ from .services.seerr import sync_all as sync_seerr_all, customer_usage as seerr_
 from .version import APP_VERSION
 from .services.audit import audit_query, audit_csv_lines
 from .web_security import CsrfRoute, CsrfTemplates, csrf_token, install_security_middleware, login_limiter
+from .mfa import consume_factor
+from .mfa_routes import register_mfa_routes
 
 
 def reconcile_customer(db, customer, **kwargs):
@@ -899,15 +902,22 @@ def record_login_failure(db: Session, realm: str, customer_id: int | None = None
 
 
 @app.post("/login")
-def login(request: Request, username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
+def login(request: Request, username: str = Form(...), password: str = Form(...),
+          db: Session = Depends(get_db), otp: str = Form("")):
     if not login_limiter.admit("admin", request, username):
         return render(request, "login.html", error="Too many sign-in attempts. Try again in a few minutes.")
     if not valid_credentials(username, password):
         record_login_failure(db, "admin")
         return render(request, "login.html", error="Invalid username or password")
+    state = db.get(AdminSecurity, 1, with_for_update=True)
+    if state and state.totp_secret and not consume_factor(state, otp, "admin"):
+        record_login_failure(db, "admin")
+        return render(request, "login.html", error="Invalid credentials or two-factor code")
+    generation = state.session_version if state else "legacy"
+    db.commit()
     login_limiter.success("admin", request, username)
     response = RedirectResponse("/", status_code=303)
-    response.set_cookie("sm_session", make_session(), httponly=True, samesite="lax", secure=settings.session_cookie_secure, max_age=settings.session_max_age_seconds)
+    response.set_cookie("sm_session", make_session(generation), httponly=True, samesite="lax", secure=settings.session_cookie_secure, max_age=settings.session_max_age_seconds)
     return response
 
 
@@ -934,16 +944,19 @@ def portal_login_page(request: Request, db: Session = Depends(get_db)):
 
 
 @app.post("/portal/login", response_class=HTMLResponse)
-def portal_login(request: Request, username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
+def portal_login(request: Request, username: str = Form(...), password: str = Form(...),
+                 db: Session = Depends(get_db), otp: str = Form("")):
     clean_username = username.strip().lower()
     now = datetime.utcnow()
     if not login_limiter.admit("portal", request, clean_username):
         return render(request, "portal_login.html", error="Too many sign-in attempts. Try again in a few minutes.")
-    customer = db.query(Customer).filter(func.lower(Customer.portal_username) == clean_username).first() if clean_username else None
+    customer = db.query(Customer).filter(func.lower(Customer.portal_username) == clean_username).with_for_update().first() if clean_username else None
     valid = bool(customer and customer.portal_enabled and not customer.archived and customer.status != "cancelled" and verify_portal_password(password, customer.portal_password_hash))
+    if valid and customer.totp_secret:
+        valid = consume_factor(customer, otp, f"portal:{customer.id}")
     if not valid:
         record_login_failure(db, "portal", customer.id if customer else None)
-        return render(request, "portal_login.html", error="Invalid username or password")
+        return render(request, "portal_login.html", error="Invalid credentials or two-factor code")
     login_limiter.success("portal", request, clean_username)
     customer.portal_last_login_at = now
     metric = _portal_metric_row(db, customer.id, now)
@@ -4745,6 +4758,7 @@ def api_libraries(request: Request, integration_id: int, db: Session = Depends(g
         return JSONResponse({"error": str(exc)}, status_code=503)
 
 # Read-only NEXA Phase 2 management endpoints. No provider write routes.
+register_mfa_routes(app, auth, render, _portal_customer)
 register_nexa_phase2_routes(app, auth, render)
 register_nexa_monitor_routes(app, auth, render)
 register_nexa_provision_routes(app, auth, render)

@@ -1,0 +1,26 @@
+<section class="portal-info-section">
+  <h2>Two-factor authentication</h2>
+  <p class="muted">Optional protection using an authenticator app. If enabled, sign-in requires your password and a current code or a single-use recovery code.</p>
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="alert success">{{ notice }}</div>{% endif %}
+  {% if mfa_enabled %}
+    <p><strong>Enabled</strong> · {{ mfa_recovery_count }} recovery code{{ '' if mfa_recovery_count == 1 else 's' }} remaining</p>
+    <form method="post" action="{{ mfa_action }}" class="mfa-form">
+      <label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
+      <label>Authenticator or recovery code<input name="otp" autocomplete="one-time-code" maxlength="32" required></label>
+      <div class="row"><button class="secondary" type="submit" name="operation" value="recovery">Replace recovery codes</button><button class="danger" type="submit" name="operation" value="disable" onclick="return confirm('Disable two-factor authentication?')">Disable 2FA</button></div>
+    </form>
+  {% elif setup_allowed %}
+    <p><strong>Not enabled.</strong> Scan this QR code with your authenticator app, or enter the setup key manually. This setup expires after 10 minutes.</p>
+    <div class="mfa-setup"><img class="mfa-qr" src="{{ setup_qr }}" alt="Authenticator setup QR code"><div><label>Manual setup key<code class="mfa-key">{{ setup_secret }}</code></label><p class="muted">Time-based, 6 digits, 30 seconds. Keep this key private.</p></div></div>
+    <form method="post" action="{{ mfa_action }}" class="mfa-form">
+      <input type="hidden" name="operation" value="enable"><input type="hidden" name="setup_token" value="{{ setup_token }}">
+      <label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
+      <label>Six-digit authenticator code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+      <button type="submit">Enable 2FA</button>
+    </form>
+  {% else %}
+    <p>Two-factor authentication can be configured after the service administrator enables HTTPS and a strong persistent application signing secret.</p>
+  {% endif %}
+  <p class="muted">Changing these settings signs out other sessions. Save recovery codes somewhere safe and separate from your authenticator.</p>
+</section>

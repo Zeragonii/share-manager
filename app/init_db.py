@@ -45,6 +45,11 @@ add_column_if_missing("jellyfin_accounts", "provisioning_pending", "BOOLEAN NOT 
 add_column_if_missing("customers", "portal_enabled", "BOOLEAN NOT NULL DEFAULT FALSE")
 add_column_if_missing("customers", "portal_username", "VARCHAR(120) NULL")
 add_column_if_missing("customers", "portal_password_hash", "TEXT NULL")
+add_column_if_missing("customers", "totp_secret", "TEXT NULL")
+add_column_if_missing("customers", "totp_last_counter", "BIGINT NULL")
+add_column_if_missing("customers", "totp_recovery_hashes", "TEXT NULL")
+with engine.begin() as conn:
+    conn.execute(text("INSERT INTO admin_security (id, session_version) VALUES (1, 'legacy') ON CONFLICT (id) DO NOTHING"))
 add_column_if_missing("customers", "portal_session_version", "INTEGER NOT NULL DEFAULT 1")
 add_column_if_missing("customers", "portal_enabled_at", "TIMESTAMP NULL")
 add_column_if_missing("customers", "portal_disabled_at", "TIMESTAMP NULL")
