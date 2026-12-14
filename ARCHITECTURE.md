@@ -396,7 +396,7 @@ The mobile presentation layer now centralises common touch-target and spacing va
 
 ## News banner visibility
 
-Scheduled news banners remain mutually exclusive by active time window. The customer portal treats Info, Advisory, and Warning as Account-page announcements. Critical banners are global and appear across all authenticated customer portal views. The polling endpoint accepts the portal display scope so live schedule changes follow the same rule.
+Scheduled news banners remain mutually exclusive by active time window. Since 0.20.1, every authenticated portal view exposes current news through the shared top-bar icon. Info, Advisory, and Warning auto-expand on Account; Critical auto-expands globally. The shared UI polls with account scope so every severity is accessible anywhere without changing the endpoint's existing global-scope contract. Dismissal is browser-local and keyed by customer and announcement content, not a server-side read receipt. The Account Settings fold and scrollable Watch History results leave existing forms, pagination, and data access unchanged.
 
 
 ## Portal navigation and news (0.10.5)

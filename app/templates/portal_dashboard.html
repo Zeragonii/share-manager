@@ -40,8 +40,12 @@
   {% elif seerr_usage and seerr_usage.status == 'error' %}
   <section class="portal-info-section"><div class="muted">Request quota information is temporarily unavailable.</div></section>
   {% endif %}
-  <section class="portal-info-section portal-security-section">
-    <div class="portal-section-heading"><div><h2>Security</h2><span class="muted">Change your customer portal password</span></div></div>
+  <section class="portal-info-section portal-account-settings">
+    <details class="portal-settings-fold">
+      <summary class="portal-settings-summary"><span><strong>Settings</strong><small class="muted">Security and notification preferences</small></span><span class="portal-settings-chevron" aria-hidden="true">⌄</span></summary>
+      <div class="portal-settings-content">
+        <section class="portal-security-section portal-settings-group">
+    <div class="portal-section-heading"><div><h2>Security</h2><span class="muted">Password and two-factor authentication</span></div></div>
     <div class="row between mfa-portal-summary"><div><strong>Two-factor authentication</strong><p class="muted">{{ 'Enabled' if customer.totp_secret else 'Optional extra protection for your portal account' }}</p></div><a class="button-link secondary" href="/portal/security">Manage 2FA</a></div>
     <details class="portal-password-change">
       <summary>Change password</summary>
@@ -53,9 +57,8 @@
         <button type="submit">Update password</button>
       </form>
     </details>
-  </section>
-
-  <section class="portal-info-section portal-notifications-section">
+        </section>
+        <section class="portal-notifications-section portal-settings-group">
     <div class="portal-section-heading"><div><h2>Notifications</h2><span class="muted">Receive Share Manager updates on this device</span></div><span class="badge" id="push-device-count">{{ push_status.devices }} device{{ '' if push_status.devices == 1 else 's' }}</span></div>
     <div class="push-device-actions">
       <button type="button" id="push-enable">Enable on this device</button>
@@ -74,6 +77,9 @@
       </div>
       <button type="submit" class="secondary">Save notification preferences</button>
     </form>
+        </section>
+      </div>
+    </details>
   </section>
 {% include '_portal_privacy_footer.html' %}
 </main>

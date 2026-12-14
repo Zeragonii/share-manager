@@ -49,7 +49,7 @@
       <label>To<input type="date" name="to_date" value="{{ watch_filters.to_date }}"></label>
       <div class="portal-watch-filter-actions"><a class="button-link secondary" href="/portal/activity">Reset</a><button>Apply filters</button></div>
     </form>
-    <div class="portal-watch-list">
+    <div class="portal-watch-list portal-watch-scroll" role="region" aria-label="Watch history results" tabindex="0">
       {% for item in watch_history %}
       <article class="portal-watch-card">
         <div class="portal-watch-top"><div><strong>{{ item.title }}</strong><span>{{ item.watched_at.strftime('%d %b %Y · %H:%M') }}</span></div>{% if item.media_type %}<span class="badge">{{ item.media_type|replace('_',' ') }}</span>{% endif %}</div>

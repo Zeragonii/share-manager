@@ -1,3 +1,10 @@
+## 0.20.1 — Customer portal UI tidy-up
+
+- Group customer password, two-factor authentication and notification controls under a collapsed-by-default Settings panel on Account, preserving the existing forms and actions.
+- Give Watch History a bounded, keyboard-scrollable results area; keep filters, row counts and pagination outside the scroller.
+- Add a shared top-right News icon with a dismissible current announcement and a link to all news. Dismissal persists per account in the browser; a new or edited announcement can be surfaced again. Critical announcements auto-expand globally; other severities auto-expand on Account and can be opened anywhere.
+- Refresh portal and admin service-worker cache versions. No database migrations or new environment variables.
+
 ## 0.20.0 — Security hardening
 
 - Add session-bound CSRF enforcement at the application route boundary, tokenized HTML forms and same-origin JavaScript mutations.

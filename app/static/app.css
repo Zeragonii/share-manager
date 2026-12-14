@@ -1084,3 +1084,44 @@ a.button-link, .button-link{white-space:nowrap}
 .mfa-portal-summary p{margin:3px 0}
 .mfa-reset-panel{margin:8px 0}
 @media(max-width:600px){.mfa-setup{grid-template-columns:1fr}.mfa-recovery-list{grid-template-columns:1fr}.mfa-form button{width:100%}}
+
+/* v0.20.1 — compact customer account settings, history and news controls */
+.portal-account-settings{padding:0;overflow:hidden}
+.portal-settings-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:15px 17px;cursor:pointer;list-style:none}
+.portal-settings-summary::-webkit-details-marker{display:none}
+.portal-settings-summary>span:first-child{display:grid;gap:3px;min-width:0}
+.portal-settings-summary strong{font-size:16px}
+.portal-settings-summary small{font-size:12px}
+.portal-settings-chevron{font-size:20px;color:var(--muted);transition:transform .15s ease}
+.portal-settings-fold[open]>.portal-settings-summary .portal-settings-chevron{transform:rotate(180deg)}
+.portal-settings-content{display:grid;gap:16px;padding:0 17px 17px;border-top:1px solid var(--line)}
+.portal-settings-group{margin:0;padding:16px 0 0;background:transparent;border:0;border-radius:0;box-shadow:none;min-width:0}
+.portal-settings-group+.portal-settings-group{border-top:1px solid var(--line)}
+.portal-watch-scroll{max-height:min(34rem,60vh);overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding-right:6px;align-content:start}
+.portal-watch-scroll:focus-visible,.portal-settings-summary:focus-visible,.portal-news-toggle:focus-visible,.portal-news-dismiss:focus-visible{outline:2px solid #8fb4df;outline-offset:-2px}
+.portal-watch-scroll .portal-watch-card{min-width:0;overflow-wrap:anywhere}
+.portal-topbar>.portal-topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none}
+.portal-news-toggle{position:relative;display:grid;place-items:center;width:40px;height:40px;min-width:40px;padding:8px;color:#cbd4e2}
+.portal-news-toggle svg{width:22px;height:22px;fill:currentColor}
+.portal-news-toggle[aria-expanded=true]{background:#182231;color:#fff}
+.portal-news-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ddb05c;box-shadow:0 0 0 2px #0f141c}
+.portal-news-dot[hidden]{display:none}
+.portal-news-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.portal-news-dismiss{flex:none;display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;font-size:24px;line-height:1}
+#portal-news-body{max-height:min(32vh,15rem);overflow-y:auto;overflow-wrap:anywhere}
+.portal-news-more{display:inline-block;font-size:12px;margin-top:4px}
+@media(min-width:701px){
+  .portal-content-shell>.portal-topbar{display:flex!important;justify-content:flex-end;height:50px;min-height:50px;padding:4px 30px;background:#0f141c}
+  .portal-content-shell>.portal-topbar>.portal-mobile-brand{display:none}
+  .portal-content-shell>.portal-topbar .portal-menu-toggle{display:none}
+  .portal-content-shell>.portal-news-slot{margin:0;padding:10px 30px 0}
+  .portal-content-shell>.portal-main{padding-top:20px}
+}
+@media(max-width:700px){
+  .portal-settings-summary{padding:13px 14px}
+  .portal-settings-content{padding:0 14px 14px}
+  .portal-watch-scroll{max-height:min(30rem,56vh);padding-right:4px}
+  .portal-topbar>.portal-mobile-brand{display:flex;min-width:0;gap:8px}
+  .portal-topbar>.portal-topbar-actions{gap:2px}
+  .portal-news-toggle{width:44px;height:44px}
+}
