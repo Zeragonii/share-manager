@@ -1,4 +1,4 @@
-const CACHE_NAME = "share-manager-portal-v0.20.1";
+const CACHE_NAME = "share-manager-portal-v0.20.2";
 const STATIC_ASSETS = [
   "/static/offline.html",
   "/static/icons/icon-192.png",

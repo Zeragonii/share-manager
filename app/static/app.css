@@ -1114,7 +1114,7 @@ a.button-link, .button-link{white-space:nowrap}
   .portal-content-shell>.portal-topbar{display:flex!important;justify-content:flex-end;height:50px;min-height:50px;padding:4px 30px;background:#0f141c}
   .portal-content-shell>.portal-topbar>.portal-mobile-brand{display:none}
   .portal-content-shell>.portal-topbar .portal-menu-toggle{display:none}
-  .portal-content-shell>.portal-news-slot{margin:0;padding:10px 30px 0}
+  .portal-content-shell>.portal-news-slot{width:min(900px,100%);margin:0 auto;padding:10px 30px 0}
   .portal-content-shell>.portal-main{padding-top:20px}
 }
 @media(max-width:700px){

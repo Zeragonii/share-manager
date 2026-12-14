@@ -1,3 +1,7 @@
+## 0.20.2 — Customer news alignment
+
+Fix the desktop customer portal news banner alignment so its edges match the centered page content. Mobile layout, dismissal, and announcement visibility are unchanged. No configuration or database changes.
+
 ## 0.20.1 — Customer portal UI tidy-up
 
 - Group customer password, two-factor authentication and notification controls under a collapsed-by-default Settings panel on Account, preserving the existing forms and actions.
