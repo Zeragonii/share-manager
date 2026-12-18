@@ -5,9 +5,11 @@ def test_portal_navigation_has_news_menu_and_support_heartbeat():
     nav = Path('app/templates/_portal_navigation.html').read_text()
     assert '/portal/news' in nav
     assert 'portal-mobile-menu' in nav
-    assert '/portal/api/tickets/summary' in nav
+    heartbeat = Path('app/static/portal-support-count.js').read_text()
+    assert '/static/portal-support-count.js' in nav
+    assert '/portal/api/tickets/summary' in heartbeat
     assert 'data-portal-support-count' in nav
-    assert '10000' in nav
+    assert '10000' in heartbeat
 
 
 def test_news_page_and_request_menu_wiring():

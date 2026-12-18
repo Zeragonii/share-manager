@@ -1,0 +1,1 @@
+(()=>{document.querySelectorAll('.js-portal-local-time').forEach(el=>{const d=new Date(el.dataset.utc);if(!Number.isNaN(d.getTime()))el.textContent=d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});});})();

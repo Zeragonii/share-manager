@@ -71,7 +71,7 @@
     </form>
     <div class="package-danger-row">
       <div><strong>Delete package</strong><span class="muted">Packages with historical subscriptions are archived rather than erased.</span></div>
-      <form method="post" action="/packages/{{ p.id }}/delete" onsubmit="return confirm('Delete or archive {{ p.name|e }}?');">
+      <form method="post" action="/packages/{{ p.id }}/delete" data-confirm="Delete or archive {{ p.name|e }}?">
         <button type="submit" class="danger small-action">Delete package</button>
       </form>
     </div>
@@ -130,7 +130,7 @@
           {% else %}
             <span class="muted">Not currently assigned.</span>
           {% endif %}
-          <form method="post" action="/packages/{{ p.id }}/tiers/{{ t.id }}/delete" onsubmit="return confirm('Delete or archive billing tier {{ t.name|e }}?');">
+          <form method="post" action="/packages/{{ p.id }}/tiers/{{ t.id }}/delete" data-confirm="Delete or archive billing tier {{ t.name|e }}?">
             <button type="submit" class="danger small-action" {% if t.current_subscription_count %}disabled title="This tier is currently assigned"{% endif %}>Delete tier</button>
           </form>
         </div>
@@ -211,38 +211,5 @@
 </section>
 {% endfor %}
 
-<script>
-document.querySelectorAll('.js-toggle').forEach(button => {
-  button.addEventListener('click', () => {
-    const target = document.getElementById(button.dataset.target);
-    if (!target) return;
-    target.hidden = !target.hidden;
-    const isTierCreate = button.dataset.target.startsWith('tier-create-');
-    const isTierEdit = button.dataset.target.startsWith('tier-edit-');
-    button.textContent = target.hidden
-      ? (isTierCreate ? 'Add billing tier' : (isTierEdit ? 'Edit' : 'Edit package'))
-      : 'Close';
-  });
-});
-
-document.querySelectorAll('.library-form').forEach(async form => {
-  const id = form.dataset.integration;
-  const selected = JSON.parse(form.dataset.selected || '[]').map(String);
-  const box = form.querySelector('.library-list');
-  try {
-    const response = await fetch(`/api/integrations/${id}/libraries`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const libs = await response.json();
-    box.innerHTML = '';
-    libs.forEach(lib => {
-      const label = document.createElement('label');
-      label.className = 'check';
-      label.innerHTML = `<input type="checkbox" name="library_ids" value="${lib.id}" ${selected.includes(String(lib.id)) ? 'checked' : ''}> <span class="check-name">${lib.name}</span> <span class="check-type">${lib.type}</span>`;
-      box.appendChild(label);
-    });
-  } catch (e) {
-    box.textContent = 'Could not load libraries. Check the integration connection and retry.';
-  }
-});
-</script>
+<script src="/static/admin-packages.js?v={{ app_version }}"></script>
 {% endblock %}

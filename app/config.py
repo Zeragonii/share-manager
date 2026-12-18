@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     security_require_strong_credentials: bool = False
     security_api_docs: bool = False
     security_csrf_enabled: bool = True
+    security_csp_enforce: bool = True
     security_csp_report_only: bool = True
     reconcile_on_assign: bool = True
     billing_check_interval_minutes: int = 15

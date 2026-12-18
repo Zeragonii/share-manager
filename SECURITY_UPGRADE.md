@@ -1,3 +1,26 @@
+# Share Manager 0.20.3 — Strict CSP rollout
+
+From 0.20.3, the stricter browser policy is **enforced by default**. The legacy inline JavaScript, event handlers and styles have been migrated to same-origin assets. The policy allows local scripts, styles, fonts, manifests, workers and requests; local/data images (needed for TOTP QR codes); and same-origin form submissions. It blocks inline script/style, eval, cross-origin scripts and connections, frames and objects. CSP is defense-in-depth and does not replace CSRF, authorization or output escaping.
+
+For existing HTTPS installations, keep your previous security configuration (including `SECURITY_CSRF_ENABLED=true`, `SESSION_COOKIE_SECURE=true`, strong credentials and the trusted proxy configuration). Optionally make the new default explicit:
+
+~~~yaml
+SECURITY_CSP_ENFORCE: "true"
+SECURITY_CSP_REPORT_ONLY: "true"
+~~~
+
+The report-only setting is now used **only** when enforcement is explicitly off. Existing deployments that have `SECURITY_CSP_REPORT_ONLY=true` need no change to receive enforcement. Do not disable CSRF to troubleshoot a CSP warning. No schema changes or secret rotation are needed. On staging, verify admin and portal login, navigation, confirmations, support ticket archive/detail/replies and attachments, customer edits, billing, library selection, live stream stopping, notification actions, local QR rendering, offline fallback and browser console. Refresh open tabs/PWAs after upgrade so the new versioned assets are loaded. Stock FastAPI interactive documentation uses external/inline assets and is intentionally not supported under strict CSP; keep `SECURITY_API_DOCS=false` in production.
+
+If an unexpected frontend regression requires diagnosis, isolate the application first and temporarily set `SECURITY_CSP_ENFORCE=false` with `SECURITY_CSP_REPORT_ONLY=true`. This restores the original enforced baseline and emits strict violations in the console; it **does not** alter CSRF or authentication. Re-enable enforcement before restoring public access. To run the optional real-browser regression locally, install Playwright and Chromium (`python -m pip install playwright`; `python -m playwright install chromium`), then run:
+
+~~~bash
+DATABASE_URL=postgresql+psycopg://sharemanager:test@127.0.0.1:5432/sharemanager SM_CSP_BROWSER=1 python -m pytest -q tests/test_csp.py
+~~~
+
+The browser regression uses a temporary SQLite fixture and mocked external integrations, never a production database. It checks page navigation, dialogs, destructive-action cancellation, customer lookup, news, ticket preferences, CSRF on dynamically refreshed live-playback forms and deliberate inline-script rejection.
+
+---
+
 # Share Manager 0.20.0 security review and deployment
 
 **Release gate:** the review branch contains VERSION 0.20.0. Do not merge into main or create a v0.20.0 tag until the operator explicitly approves publication. The existing release workflow publishes automatically when VERSION changes on main. The review branch runs tests and dependency scanning only.

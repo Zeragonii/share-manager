@@ -26,6 +26,8 @@ def fake_request(path="/", cookie="", ip="192.0.2.1"):
 @pytest.fixture
 def browser(monkeypatch):
     monkeypatch.setattr(settings, "security_csrf_enabled", True)
+    monkeypatch.setattr(settings, "security_csp_enforce", True)
+    monkeypatch.setattr(settings, "security_csp_report_only", True)
     monkeypatch.setattr(settings, "session_cookie_secure", True)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.router.route_class = CsrfRoute
@@ -119,7 +121,13 @@ def test_security_headers_and_documentation_disabled(browser):
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
-    assert "script-src 'self'" in response.headers["Content-Security-Policy-Report-Only"]
+    policy = response.headers["Content-Security-Policy"]
+    assert "script-src 'self'" in policy
+    assert "style-src 'self'" in policy
+    assert "script-src-attr 'none'" in policy
+    assert "style-src-attr 'none'" in policy
+    assert "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy
+    assert "Content-Security-Policy-Report-Only" not in response.headers
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["Strict-Transport-Security"]
     assert not any(route.path in {"/docs", "/redoc", "/openapi.json"} for route in main.app.routes)
@@ -162,3 +170,15 @@ def test_strict_credentials_reject_defaults():
         Settings(database_url="postgresql+psycopg://u:p@localhost/db",
                  app_secret="dev-only-change-me", admin_password="changeme",
                  security_require_strong_credentials=True)
+
+
+def test_csp_report_only_fallback_does_not_disable_csrf(browser, monkeypatch):
+    client, state = browser
+    monkeypatch.setattr(settings, "security_csp_enforce", False)
+    page = client.get("/login")
+    assert "script-src" not in page.headers["Content-Security-Policy"]
+    assert "script-src 'self'" in page.headers["Content-Security-Policy-Report-Only"]
+    assert client.post("/login", data={"value": "missing token"}).status_code == 403
+    assert state["writes"] == 0
+    monkeypatch.setattr(settings, "security_csp_report_only", False)
+    assert "Content-Security-Policy-Report-Only" not in client.get("/login").headers

@@ -15,5 +15,5 @@
     {% include '_portal_privacy_footer.html' %}
   </section>
 </main>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}</script>
+<script src="/static/portal-pwa.js?v={{ app_version }}"></script>
 </body></html>

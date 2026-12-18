@@ -146,7 +146,7 @@
       {% else %}
       <p class="muted">No paid extension intentions exist for this account. Linking and arming alone never create them.</p>
       {% endif %}
-      <form method="post" action="/integrations/nexa/accounts/{{ line.id }}/unlink" onsubmit="return confirm('Remove only the Share Manager link? The IPTV account will remain active in NEXA.');">
+      <form method="post" action="/integrations/nexa/accounts/{{ line.id }}/unlink" data-confirm="Remove only the Share Manager link? The IPTV account will remain active in NEXA.">
         <button type="submit" class="danger">Unlink locally (provider unchanged)</button>
       </form>
     </div>

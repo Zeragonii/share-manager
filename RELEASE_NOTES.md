@@ -1,3 +1,11 @@
+## 0.20.3 — Strict Content Security Policy
+
+- Enforce a restrictive same-origin CSP by default without `unsafe-inline` or `unsafe-eval`; retain baseline protections and a separate report-only fallback for isolated troubleshooting.
+- Externalize scripts, handlers and styles across the admin interface, customer portal and PWA offline page. Retain existing CSRF checks, including dynamically refreshed stream-stop forms and attachment requests.
+- Replace dynamic HTML interpolation in live activity, library selections and attachment lists with DOM construction and text values.
+- Refresh and isolate service-worker caches; precache the offline stylesheet. Add static, HTTP and opt-in headless browser regression checks.
+- No database changes. `SECURITY_CSP_ENFORCE=true` is the default; existing report-only configuration cannot silently downgrade it.
+
 ## 0.20.2 — Customer news alignment
 
 Fix the desktop customer portal news banner alignment so its edges match the centered page content. Mobile layout, dismissal, and announcement visibility are unchanged. No configuration or database changes.

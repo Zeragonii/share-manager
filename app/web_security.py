@@ -20,6 +20,17 @@ from .security import serializer, portal_serializer
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 SEED_COOKIE = "sm_csrf_seed"
 
+BASELINE_CSP = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+# No inline script/style, eval, external scripts, or cross-origin AJAX. Data images
+# are required for local TOTP QR codes; all other assets are served by Share Manager.
+STRICT_CSP = (
+    "default-src 'self'; script-src 'self'; script-src-attr 'none'; "
+    "style-src 'self'; style-src-attr 'none'; img-src 'self' data:; "
+    "connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; "
+    "frame-src 'none'; object-src 'none'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'self'"
+)
+
 
 def seed_cookie_name():
     return "__Host-sm_csrf_seed" if settings.session_cookie_secure else SEED_COOKIE
@@ -60,11 +71,11 @@ def csrf_token(context):
 
 
 class CsrfTemplates(Extension):
-    """Insert a token in literal POST forms, including Jinja-rendered JS forms.
+    """Insert a token in literal POST forms.
 
     The preprocessing happens before Jinja compiles the template, so it works
-    with inherited templates, macros, programmatic form.submit and no-JS forms.
-    Token values are hex only and safe in both HTML and JS-generated markup.
+    with inherited templates, macros and no-JS forms. Browser-created forms
+    explicitly read the token from the meta element. Token values are hex only.
     """
     def preprocess(self, source, name, filename=None):
         if not name or not name.endswith(".html") or name == "portal_privacy.html":
@@ -76,7 +87,8 @@ class CsrfTemplates(Extension):
             return tag + '<input type="hidden" name="_csrf" value="{{ csrf_token() }}">'
         source = FORM_RE.sub(inject, source)
         return re.sub(r"</head\s*>", '<meta name="sm-csrf-token" content="{{ csrf_token() }}">'
-                      '<script src="/static/security.js?v={{ app_version }}"></script></head>',
+                      '<script src="/static/security.js?v={{ app_version }}"></script>'
+                      '<script src="/static/ui.js?v={{ app_version }}"></script></head>',
                       source, count=1, flags=re.I)
 
 
@@ -158,14 +170,14 @@ def install_security_middleware(app):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        response.headers.setdefault("Content-Security-Policy",
-                                    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'")
-        if settings.security_csp_report_only and "text/html" in response.headers.get("content-type", ""):
-            response.headers.setdefault("Content-Security-Policy-Report-Only",
-                                        "default-src 'self'; script-src 'self'; style-src 'self'; "
-                                        "img-src 'self' data: https:; connect-src 'self'; "
-                                        "font-src 'self'; worker-src 'self'; object-src 'none'; "
-                                        "base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+        response.headers["Content-Security-Policy"] = (
+            STRICT_CSP if settings.security_csp_enforce else BASELINE_CSP
+        )
+        # Keep the old monitoring mode available for staged troubleshooting.
+        # With strict enforcement on, a duplicate report-only header is unnecessary.
+        if (not settings.security_csp_enforce and settings.security_csp_report_only
+                and "text/html" in response.headers.get("content-type", "")):
+            response.headers["Content-Security-Policy-Report-Only"] = STRICT_CSP
         if settings.session_cookie_secure:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if not path.startswith("/static/"):

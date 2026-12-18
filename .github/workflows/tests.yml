@@ -20,9 +20,14 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Run regression tests
+      - name: Install browser regression dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run regression tests (including real browser CSP checks)
         env:
           DATABASE_URL: postgresql+psycopg://sharemanager:test@127.0.0.1:5432/sharemanager
+          SM_CSP_BROWSER: '1'
         run: python -m pytest -q
 
   dependency-audit:

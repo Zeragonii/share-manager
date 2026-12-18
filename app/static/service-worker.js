@@ -1,6 +1,7 @@
-const CACHE_NAME = "share-manager-v0.20.2";
+const CACHE_NAME = "share-manager-v0.20.3";
 const STATIC_ASSETS = [
   "/static/offline.html",
+  "/static/offline.css",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
   "/static/icons/maskable-192.png",
@@ -30,19 +31,19 @@ self.addEventListener("fetch", event => {
 
   // Never cache authenticated application HTML/API responses.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/static/offline.html")));
+    event.respondWith(fetch(request).catch(() => caches.open(CACHE_NAME).then(cache => cache.match("/static/offline.html"))));
     return;
   }
 
   // Cache only static application assets. Versioned cache is discarded on release update.
   if (url.pathname.startsWith("/static/")) {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone());
+        try { await cache.put(request, response.clone()); } catch (_) { /* serve asset even if the cache is full */ }
       }
       return response;
     })());

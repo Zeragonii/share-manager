@@ -1,0 +1,1 @@
+document.querySelectorAll('dialog.customer-modal').forEach(dialog => dialog.addEventListener('click', event => { const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close(); }));

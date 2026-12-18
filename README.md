@@ -1,3 +1,10 @@
+## v0.20.3 — Enforced browser Content Security Policy
+
+- Strict same-origin Content Security Policy is **enforced by default** in both administrator and customer interfaces. Inline scripts, inline event handlers, inline styles, cross-origin scripts and AJAX, framing and plugin objects are blocked; data images remain available for the local MFA QR code.
+- Migrate the legacy inline UI logic into versioned static JavaScript and stylesheets. Preserve confirmation prompts, dialogs, notifications, support-ticket polling, filters, quota/progress indicators and offline retry.
+- Build refreshed live-stream forms, library selections and attachment UI with DOM APIs instead of HTML interpolation. Dynamic stream-stop forms retain the session-bound CSRF token.
+- No database migration, password reset, or cookie secret rotation. Existing `SECURITY_CSP_REPORT_ONLY=true` does not disable enforcement. The new `SECURITY_CSP_ENFORCE` setting defaults to `true`; only use `false` for isolated troubleshooting. See [SECURITY_UPGRADE.md](SECURITY_UPGRADE.md).
+
 ## v0.20.2 — Customer news alignment
 
 Fix the desktop customer portal news banner alignment so its edges match the centered page content. Mobile layout, dismissal, and announcement visibility are unchanged. No configuration or database changes.

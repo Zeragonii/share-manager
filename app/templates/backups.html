@@ -68,14 +68,14 @@
         <td>{{ b.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
         <td><span class="badge {{ 'ok' if b.automatic else '' }}">{{ 'Scheduled' if b.automatic else 'Manual / safety' }}</span></td>
         <td>{{ '%.2f'|format(b.size / 1048576) }} MB</td>
-        <td class="backup-actions"><a class="button-link secondary small-action" href="/backups/files/{{ b.name }}">Download</a><button type="button" class="secondary small-action" onclick="document.getElementById('restore-{{ loop.index }}').showModal()">Restore</button></td>
+        <td class="backup-actions"><a class="button-link secondary small-action" href="/backups/files/{{ b.name }}">Download</a><button type="button" class="secondary small-action" data-dialog-open="restore-{{ loop.index }}">Restore</button></td>
       </tr>
       <dialog id="restore-{{ loop.index }}" class="customer-modal">
-        <div class="modal-heading"><div><h3>Restore database</h3><span class="muted">{{ b.name }}</span></div><button type="button" class="ghost modal-close" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div>
+        <div class="modal-heading"><div><h3>Restore database</h3><span class="muted">{{ b.name }}</span></div><button type="button" class="ghost modal-close" data-dialog-close aria-label="Close">×</button></div>
         <form method="post" action="/backups/files/{{ b.name }}/restore" class="modal-form">
           <div class="restore-warning"><strong>This replaces the live database.</strong><p>Share Manager validates the dump and creates a fresh safety backup immediately before restoring. Restart the app container after a successful restore.</p></div>
           <label>Type RESTORE to confirm<input name="confirmation" autocomplete="off" required></label>
-          <div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button><button class="danger">Restore database</button></div>
+          <div class="modal-actions"><button type="button" class="secondary" data-dialog-close>Cancel</button><button class="danger">Restore database</button></div>
         </form>
       </dialog>
     {% endfor %}
@@ -86,7 +86,7 @@
     <article class="backup-mobile-card">
       <div class="backup-mobile-card-head"><div><strong>{{ b.name }}</strong><small>{{ b.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></div><span class="badge {{ 'ok' if b.automatic else '' }}">{{ 'Scheduled' if b.automatic else 'Manual / safety' }}</span></div>
       <div class="backup-mobile-meta"><span><small>Size</small><strong>{{ '%.2f'|format(b.size / 1048576) }} MB</strong></span><span><small>Type</small><strong>{{ 'Automatic' if b.automatic else 'Protected' }}</strong></span></div>
-      <div class="backup-mobile-actions"><a class="button-link secondary" href="/backups/files/{{ b.name }}">Download</a><button type="button" class="secondary" onclick="document.getElementById('restore-{{ loop.index }}').showModal()">Restore</button></div>
+      <div class="backup-mobile-actions"><a class="button-link secondary" href="/backups/files/{{ b.name }}">Download</a><button type="button" class="secondary" data-dialog-open="restore-{{ loop.index }}">Restore</button></div>
     </article>
     {% endfor %}
   </div>
