@@ -29,11 +29,11 @@
           <label class="check-line"><input type="checkbox" name="published" value="1" {% if item.published %}checked{% endif %}> Published</label>
           <div class="row"><button>Save changes</button></div>
         </form>
-        <form method="post" action="/faqs/{{ item.id }}/delete" onsubmit="return confirm('Delete this FAQ entry?');"><button class="danger secondary">Delete FAQ</button></form>
+        <form method="post" action="/faqs/{{ item.id }}/delete" data-confirm="Delete this FAQ entry?"><button class="danger secondary">Delete FAQ</button></form>
       </details>
     </article>
   {% else %}<div class="portal-empty"><strong>No FAQ entries yet.</strong><span>Create the first one above.</span></div>{% endfor %}
   </div>
 </section>
-<script>(()=>{document.querySelectorAll('.faq-admin-form').forEach(form=>{const global=form.querySelector('[data-faq-global]'),box=form.querySelector('[data-faq-packages]');if(global&&box){const sync=()=>{box.classList.toggle('disabled',global.checked);box.querySelectorAll('input').forEach(i=>i.disabled=global.checked)};global.addEventListener('change',sync);sync();}const picker=form.querySelector('[data-faq-category-picker]'),input=form.querySelector('[data-faq-category-input]');if(picker&&input){picker.addEventListener('change',()=>{if(picker.value==='__new__'){input.value='';input.focus();}else{input.value=picker.value;input.focus();}});input.addEventListener('input',()=>{const matching=[...picker.options].find(o=>o.value!=='__new__'&&o.value.toLocaleLowerCase()===input.value.trim().toLocaleLowerCase());picker.value=matching?matching.value:'__new__';});}});})();</script>
+<script src="/static/admin-faqs.js?v={{ app_version }}"></script>
 {% endblock %}

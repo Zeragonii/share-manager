@@ -12,4 +12,4 @@
 <div class="portal-empty" id="faq-no-results" hidden><strong>No matching FAQs.</strong><span>Try a different search.</span></div></div>
 {% include '_portal_privacy_footer.html' %}
 </main>{{ portal_bottom_nav('faqs') }}</div></div>
-<script>(()=>{const q=document.getElementById('faq-search'),none=document.getElementById('faq-no-results');if(q){q.addEventListener('input',()=>{const term=q.value.trim().toLowerCase();let visible=0;document.querySelectorAll('[data-faq-category]').forEach(cat=>{let n=0;cat.querySelectorAll('[data-faq-item]').forEach(item=>{const show=!term||item.dataset.search.includes(term);item.hidden=!show;if(show){n++;visible++;}});cat.hidden=n===0;});if(none)none.hidden=visible!==0;});}if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}})();</script></body></html>
+<script src="/static/portal-faqs.js?v={{ app_version }}"></script><script src="/static/portal-pwa.js?v={{ app_version }}"></script></body></html>

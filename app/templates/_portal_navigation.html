@@ -40,15 +40,7 @@
   </nav>
   <form method="post" action="/portal/logout"><button class="ghost">Sign out</button></form>
 </aside>
-<script>
-(() => {
- const open=document.getElementById('portal-menu-toggle'), menu=document.getElementById('portal-mobile-menu'), close=document.getElementById('portal-menu-close'), backdrop=document.getElementById('portal-menu-backdrop');
- if(!open||!menu||!backdrop) return;
- const setOpen=(value)=>{ menu.classList.toggle('open',value); menu.setAttribute('aria-hidden',String(!value)); open.setAttribute('aria-expanded',String(value)); backdrop.hidden=!value; document.body.classList.toggle('portal-menu-open',value); };
- open.addEventListener('click',()=>setOpen(true)); close?.addEventListener('click',()=>setOpen(false)); backdrop.addEventListener('click',()=>setOpen(false));
- document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
-})();
-</script>
+<script src="/static/portal-menu.js?v={{ app_version }}"></script>
 <div id="portal-news-slot" class="portal-news-slot" data-auto-news="{{ 'account' if show_noncritical else 'critical' }}" data-news-customer="{{ customer.id }}"{% if not news_banner or (news_banner.severity != 'critical' and not show_noncritical) %} hidden{% endif %}>
   <section class="portal-news-banner{% if news_banner %} severity-{{ news_banner.severity }}{% endif %}" id="portal-news-panel"{% if news_banner %} data-news-id="{{ news_banner.id }}" data-news-severity="{{ news_banner.severity }}"{% endif %} aria-labelledby="portal-news-title">
     <div class="portal-news-heading"><div class="portal-news-kicker" id="portal-news-kicker">{{ news_banner.severity|replace('_',' ')|title if news_banner else 'Service updates' }}</div><button type="button" class="portal-news-dismiss ghost" id="portal-news-dismiss" aria-label="Dismiss news" title="Dismiss news">×</button></div>
@@ -57,86 +49,7 @@
     <a class="portal-news-more" href="/portal/news">View all news &amp; upcoming events</a>
   </section>
 </div>
-<script>
-(() => {
-  const slot = document.getElementById('portal-news-slot'), toggle = document.getElementById('portal-news-toggle'),
-    panel = document.getElementById('portal-news-panel'), dismiss = document.getElementById('portal-news-dismiss'),
-    dot = document.getElementById('portal-news-dot'), kicker = document.getElementById('portal-news-kicker'),
-    title = document.getElementById('portal-news-title'), body = document.getElementById('portal-news-body');
-  if (!slot || !toggle || !panel || !dismiss || !dot || !kicker || !title || !body) return;
-  const storageKey = 'sm.portal.news.dismissed.' + slot.dataset.newsCustomer;
-  const normalize = value => String(value ?? '').replace(/\r\n?/g, '\n');
-  // A content change (including an edit of the same announcement) is new news.
-  const signature = b => {
-    if (!b) return '';
-    const value = JSON.stringify([String(b.id), b.severity, normalize(b.title), normalize(b.body)]);
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-    return String(b.id) + ':' + (hash >>> 0).toString(16);
-  };
-  let current = panel.dataset.newsId ? {id:panel.dataset.newsId, severity:panel.dataset.newsSeverity, title:title.textContent, body:body.textContent} : null;
-  let dismissed = '';
-  try { dismissed = localStorage.getItem(storageKey) || ''; } catch (_) {}
-  let isOpen = false;
-  const acknowledged = () => !!current && dismissed === signature(current);
-  const autoOpen = () => !!current && !acknowledged() && (slot.dataset.autoNews === 'account' || current.severity === 'critical');
-  function setOpen(value) {
-    isOpen = value;
-    slot.hidden = !value;
-    toggle.setAttribute('aria-expanded', String(value));
-    toggle.setAttribute('aria-label', value ? 'Hide news' : 'Show news');
-    dot.hidden = !current || acknowledged();
-  }
-  function closeNews(restoreFocus = false) {
-    if (current) {
-      dismissed = signature(current);
-      try { localStorage.setItem(storageKey, dismissed); } catch (_) {}
-    }
-    setOpen(false);
-    if (restoreFocus) toggle.focus();
-  }
-  function renderBanner(b) {
-    current = b;
-    const severity = b && ['info','advisory','warning','critical'].includes(b.severity) ? b.severity : 'info';
-    panel.className = 'portal-news-banner' + (b ? ' severity-' + severity : '');
-    if (b) { panel.dataset.newsId = String(b.id); panel.dataset.newsSeverity = severity; }
-    else { delete panel.dataset.newsId; delete panel.dataset.newsSeverity; }
-    kicker.textContent = b ? severity.charAt(0).toUpperCase() + severity.slice(1) : 'Service updates';
-    title.textContent = b ? b.title : 'No active announcements';
-    body.textContent = b ? b.body : 'There are no active service announcements right now.';
-  }
-  toggle.addEventListener('click', () => isOpen ? closeNews() : setOpen(true));
-  dismiss.addEventListener('click', () => closeNews(true));
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isOpen && (slot.contains(document.activeElement) || document.activeElement === toggle)) closeNews(true);
-  });
-  window.addEventListener('storage', event => {
-    if (event.key !== storageKey) return;
-    dismissed = event.newValue || '';
-    if (acknowledged()) setOpen(false);
-    else setOpen(isOpen);
-  });
-  setOpen(autoOpen());
-  let refreshing = false;
-  async function refreshBanner() {
-    if (refreshing || document.visibilityState !== 'visible') return;
-    refreshing = true;
-    try {
-      // Fetch all severities; auto-expansion still follows the existing severity rules.
-      const response = await fetch('/portal/api/news-banner?scope=account', {credentials:'same-origin',cache:'no-store'});
-      if (!response.ok) return;
-      const data = await response.json(), b = data.banner || null;
-      if (signature(current) === signature(b)) return;
-      const wasOpen = isOpen;
-      renderBanner(b);
-      setOpen(b ? (autoOpen() || (wasOpen && !acknowledged())) : false);
-    } catch (_) {} finally { refreshing = false; }
-  }
-  refreshBanner();
-  setInterval(refreshBanner, 60000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshBanner(); });
-})();
-</script>
+<script src="/static/portal-news-banner.js?v={{ app_version }}"></script>
 {%- endmacro %}
 {% macro portal_bottom_nav(active) -%}
 <nav class="portal-bottom-nav{{ ' portal-bottom-nav-no-plex' if not portal_has_plex else '' }}" aria-label="Customer portal">
@@ -145,20 +58,5 @@
   <a href="/portal/tickets" class="portal-support-link {{ 'active' if active == 'tickets' else '' }}" {% if active == 'tickets' %}aria-current="page"{% endif %}>{{ icon_tickets() }}<span>Support</span><span class="portal-support-count" data-portal-support-count hidden>0</span></a>
   <a href="/portal/history" class="portal-payment-history-link {{ 'active' if active == 'history' else '' }}" {% if active == 'history' %}aria-current="page"{% endif %}>{{ icon_history() }}<span>Payment History</span></a>
 </nav>
-<script>
-(() => {
-  const badges=()=>document.querySelectorAll('[data-portal-support-count]');
-  async function refreshSupportCount(){
-    if(document.visibilityState!=='visible') return;
-    try{
-      const r=await fetch('/portal/api/tickets/summary',{credentials:'same-origin',cache:'no-store'});
-      if(!r.ok)return; const data=await r.json(); const n=Number(data.unread_count||0);
-      badges().forEach(b=>{b.textContent=String(n);b.hidden=n<1;b.closest('.portal-support-link')?.classList.toggle('has-unread',n>0)});
-    }catch(_){}
-  }
-  refreshSupportCount(); const timer=setInterval(refreshSupportCount,10000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshSupportCount()});
-  window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
-})();
-</script>
+<script src="/static/portal-support-count.js?v={{ app_version }}"></script>
 {%- endmacro %}

@@ -13,11 +13,11 @@
   <section class="portal-live-section">
     <div class="portal-section-heading"><div><h2>Watching now</h2><span class="muted">Updates every {{ live_refresh_seconds }} seconds</span></div><span id="portal-live-count" class="badge active">{{ live.sessions|length }} active</span></div>
     <div id="portal-live-status" class="portal-live-status{% if live.error %} warning{% endif %}">{% if live.error %}Live activity is temporarily unavailable; showing the last known sample.{% endif %}</div>
-    <div id="portal-live-sessions" class="portal-live-list">
+    <div id="portal-live-sessions" data-refresh-seconds="{{ live_refresh_seconds|int }}" class="portal-live-list">
       {% for session in live.sessions %}
       <article class="portal-live-card" data-session-key="{{ session.session_key }}">
         <div><strong>{{ session.title }}</strong><span>{{ session.player or 'Plex player' }} · {{ session.state|capitalize }}</span></div>
-        <form method="post" action="/portal/activity/stop" onsubmit="return confirm('Stop this Plex stream? Playback will end immediately on that device.');"><input type="hidden" name="session_key" value="{{ session.session_key }}"><button class="danger small-action">Stop stream</button></form>
+        <form method="post" action="/portal/activity/stop" data-confirm="Stop this Plex stream? Playback will end immediately on that device."><input type="hidden" name="session_key" value="{{ session.session_key }}"><button class="danger small-action">Stop stream</button></form>
       </article>
       {% else %}<div class="portal-empty-live">Nothing is streaming on your Plex account right now.</div>{% endfor %}
     </div>
@@ -66,7 +66,7 @@
       <form method="get" action="/portal/activity" class="portal-watch-page-size">
         {% for key, value in watch_filters.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
         <label>Rows per page
-          <select name="rows" onchange="this.form.submit()">
+          <select name="rows" data-auto-submit>
             {% for count in [10, 25, 50] %}<option value="{{ count }}" {% if watch_per_page == count %}selected{% endif %}>{{ count }}</option>{% endfor %}
           </select>
         </label>
@@ -96,38 +96,5 @@
 {{ portal_bottom_nav('activity') }}
 </div>
 </div>
-<script>
-(() => {
-  const list = document.getElementById('portal-live-sessions');
-  const count = document.getElementById('portal-live-count');
-  const status = document.getElementById('portal-live-status');
-  const refreshSeconds = {{ live_refresh_seconds|int }};
-  function esc(value) { const node = document.createElement('span'); node.textContent = value ?? ''; return node.innerHTML; }
-  function sessionCard(session) {
-    const key = esc(session.session_key || '');
-    const title = esc(session.title || 'Unknown title');
-    const player = esc(session.player || 'Plex player');
-    const state = esc((session.state || 'playing').replace(/^./, c => c.toUpperCase()));
-    return `<article class="portal-live-card" data-session-key="${key}"><div><strong>${title}</strong><span>${player} · ${state}</span></div><form method="post" action="/portal/activity/stop" onsubmit="return confirm('Stop this Plex stream? Playback will end immediately on that device.');"><input type="hidden" name="session_key" value="${key}"><button class="danger small-action">Stop stream</button></form></article>`;
-  }
-  async function refresh() {
-    try {
-      const response = await fetch('/portal/api/activity', {headers: {'Accept':'application/json'}, cache:'no-store'});
-      if (response.status === 401) { window.location.href = '/portal/login'; return; }
-      if (!response.ok) throw new Error('request failed');
-      const data = await response.json();
-      const sessions = data.sessions || [];
-      count.textContent = `${sessions.length} active`;
-      status.textContent = data.stale ? 'Live activity is temporarily unavailable; showing the last known sample.' : '';
-      status.classList.toggle('warning', !!data.stale);
-      list.innerHTML = sessions.length ? sessions.map(sessionCard).join('') : '<div class="portal-empty-live">Nothing is streaming on your Plex account right now.</div>';
-    } catch (_) {
-      status.textContent = 'Could not refresh live activity.';
-      status.classList.add('warning');
-    }
-  }
-  window.setInterval(refresh, Math.max(10, refreshSeconds) * 1000);
-})();
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}
-</script>
+<script src="/static/portal-activity.js?v={{ app_version }}"></script><script src="/static/portal-pwa.js?v={{ app_version }}"></script>
 </body></html>

@@ -121,7 +121,7 @@
         <form method="post" action="/integrations/nexa/provision/{{ job.id }}/retry"><button type="submit" class="secondary small-action">Retry original key</button></form>
         {% endif %}
         {% if not job.post_attempted and job.status in ['awaiting_payment', 'queued', 'retry', 'review'] %}
-        <form method="post" action="/integrations/nexa/provision/{{ job.id }}/cancel" onsubmit="return confirm('Cancel this never-sent NEXA request?');">
+        <form method="post" action="/integrations/nexa/provision/{{ job.id }}/cancel" data-confirm="Cancel this never-sent NEXA request?">
           <button type="submit" class="secondary small-action">Cancel unsent</button>
         </form>
         {% endif %}

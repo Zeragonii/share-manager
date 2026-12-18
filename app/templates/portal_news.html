@@ -14,4 +14,4 @@
 </section>
 {% include '_portal_privacy_footer.html' %}
 </main>{{ portal_bottom_nav('news') }}</div></div>
-<script>(()=>{document.querySelectorAll('.js-portal-local-time').forEach(el=>{const d=new Date(el.dataset.utc);if(!Number.isNaN(d.getTime()))el.textContent=d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});});if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}})();</script></body></html>
+<script src="/static/portal-news.js?v={{ app_version }}"></script><script src="/static/portal-pwa.js?v={{ app_version }}"></script></body></html>

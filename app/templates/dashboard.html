@@ -60,34 +60,7 @@
   </div>
   <div id="tautulli-live-sessions" class="tautulli-live-sessions"><p class="muted">Loading live sessions…</p></div>
 </section>
-<script>
-(() => {
-  const section = document.querySelector('.tautulli-dashboard');
-  if (!section) return;
-  const counts = [document.getElementById('tautulli-live-count'), document.getElementById('tautulli-live-count-desktop')].filter(Boolean);
-  const list = document.getElementById('tautulli-live-sessions');
-  const age = document.getElementById('tautulli-live-age');
-  const refreshMs = Math.max(10000, Number(section.dataset.liveRefresh || 10) * 1000);
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-  async function refresh() {
-    try {
-      const response = await fetch('/api/tautulli/live', {cache:'no-store'});
-      if (!response.ok) throw new Error('live request failed');
-      const data = await response.json();
-      const sessions = data.sessions || [];
-      counts.forEach(node => { node.textContent = sessions.length; });
-      if (data.error) age.textContent = 'Live activity unavailable · showing last known state';
-      else age.textContent = data.sampled_at ? 'Live sample updated' : '';
-      if (!sessions.length) { list.innerHTML = '<p class="muted">Nobody is streaming right now.</p>'; return; }
-      list.innerHTML = sessions.map(s => `<div class="tautulli-live-row"><span class="live-dot"></span><div><strong>${escapeHtml(s.customer_name || s.username || 'Unknown user')}</strong><span>${escapeHtml(s.title || 'Unknown title')}</span></div><small>${escapeHtml(s.state || 'playing')}</small></div>`).join('');
-    } catch (_) {
-      age.textContent = 'Live activity unavailable';
-    }
-  }
-  refresh();
-  setInterval(refresh, refreshMs);
-})();
-</script>
+<script src="/static/admin-dashboard.js?v={{ app_version }}"></script>
 {% endif %}
 <section class="portal-analytics-dashboard">
   <div class="row between"><div><h2>Customer portal</h2><p class="muted">Privacy-light usage aggregates. No clickstream, IP history or interaction recording.</p></div></div>

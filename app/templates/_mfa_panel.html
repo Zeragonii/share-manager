@@ -8,7 +8,7 @@
     <form method="post" action="{{ mfa_action }}" class="mfa-form">
       <label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
       <label>Authenticator or recovery code<input name="otp" autocomplete="one-time-code" maxlength="32" required></label>
-      <div class="row"><button class="secondary" type="submit" name="operation" value="recovery">Replace recovery codes</button><button class="danger" type="submit" name="operation" value="disable" onclick="return confirm('Disable two-factor authentication?')">Disable 2FA</button></div>
+      <div class="row"><button class="secondary" type="submit" name="operation" value="recovery">Replace recovery codes</button><button class="danger" type="submit" name="operation" value="disable" data-confirm="Disable two-factor authentication?">Disable 2FA</button></div>
     </form>
   {% elif setup_allowed %}
     <p><strong>Not enabled.</strong> Scan this QR code with your authenticator app, or enter the setup key manually. This setup expires after 10 minutes.</p>

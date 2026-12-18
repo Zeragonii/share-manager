@@ -31,7 +31,7 @@
       {% for label,q in [('Movies', seerr_usage.movie_quota), ('TV seasons', seerr_usage.tv_quota)] %}
       <div class="seerr-quota-card">
         <div class="row between"><strong>{{ label }}</strong><span>{% if q.blocked %}Blocked{% elif q.limit %}{{ q.used if q.used is not none else '—' }} / {{ q.limit }}{% elif q.unmanaged %}Unmanaged{% else %}Unlimited{% endif %}</span></div>
-        {% if q.limit and not q.blocked %}<div class="seerr-quota-track"><div style="width:{{ q.pct }}%"></div></div>{% endif %}
+        {% if q.limit and not q.blocked %}<progress class="seerr-quota-track" max="100" value="{{ q.pct }}" aria-label="{{ label }} quota usage"></progress>{% endif %}
         <small class="muted">{% if q.blocked %}Requests are disabled by your package{% elif q.limit %}{{ q.remaining if q.remaining is not none else '—' }} remaining{% if q.days %} in {{ q.days }} days{% endif %}{% elif q.unmanaged %}Share Manager leaves this quota unchanged in Seerr{% else %}No request limit{% endif %}</small>
       </div>
       {% endfor %}
@@ -86,20 +86,7 @@
 {{ portal_bottom_nav('account') }}
 </div>
 </div>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/portal/service-worker.js',{scope:'/portal'}).catch(()=>{}));}</script>
+<script src="/static/portal-pwa.js?v={{ app_version }}"></script>
 
-<script>
-(() => {
-  const status = document.getElementById('push-status');
-  if (!status || !('serviceWorker' in navigator) || !('PushManager' in window)) { if(status) status.textContent='Push is not supported by this browser'; return; }
-  const b64 = s => { const p='='.repeat((4-s.length%4)%4); const raw=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0))); };
-  const registration = () => navigator.serviceWorker.ready;
-  async function current(){ return (await registration()).pushManager.getSubscription(); }
-  async function refresh(){ const sub=await current(); status.textContent=sub?'Enabled on this device':'Not enabled on this device'; }
-  document.getElementById('push-enable').onclick=async()=>{ try { if(Notification.permission==='denied') throw new Error('Notifications are blocked in browser/OS settings'); const key=(await (await smFetch('/portal/api/push/public-key')).json()).public_key; const reg=await registration(); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)}); const r=await smFetch('/portal/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub.toJSON())}); if(!r.ok) throw new Error((await r.json()).error||'Subscription failed'); status.textContent='Enabled on this device'; } catch(e){ status.textContent=e.message; } };
-  document.getElementById('push-disable').onclick=async()=>{ const sub=await current(); if(!sub){return refresh();} await smFetch('/portal/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}); await sub.unsubscribe(); refresh(); };
-  document.getElementById('push-test').onclick=async()=>{ status.textContent='Sending test…'; const r=await smFetch('/portal/api/push/test',{method:'POST'}); const d=await r.json(); status.textContent=d.ok?`Test sent to ${d.delivered} device(s)`:'No enabled push subscription received the test'; };
-  refresh();
-})();
-</script>
+<script src="/static/portal-push.js?v={{ app_version }}"></script>
 </body></html>
